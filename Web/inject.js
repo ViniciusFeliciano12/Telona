@@ -1,0 +1,288 @@
+(() => {
+  if (window.top !== window || !window.chrome?.webview) return;
+  const config = "__CONFIG__";
+  const webview = window.chrome.webview;
+  const send = (type, extra) => webview.postMessage({ type, ...extra });
+
+  // --- Controle -----------------------------------------------------------
+  // Lemos o controle aqui (Xbox, DualShock, DualSense...) e escondemos da página,
+  // para que um mesmo botão nunca seja tratado duas vezes.
+  const readPads = navigator.getGamepads.bind(navigator);
+  Navigator.prototype.getGamepads = () => [];
+  for (const ev of ['gamepadconnected', 'gamepaddisconnected'])
+    window.addEventListener(ev, (e) => {
+      e.stopImmediatePropagation();
+      toast(ev === 'gamepadconnected' ? 'Controle conectado · Start mostra a ajuda' : 'Controle desconectado');
+    }, true);
+
+  const DEADZONE = 0.5, REPEAT_DELAY = 420, REPEAT_EVERY = 110;
+  const key = (k) => ({ key: k });
+  // Índices do "standard gamepad" (nomes do Xbox).
+  const BUTTONS = {
+    0: key('Enter'),             // A / X
+    1: key('Escape'),            // B / Círculo
+    2: key('MediaPlayPause'),    // X / Quadrado
+    4: key('MediaRewind'),       // LB / L1
+    5: key('MediaFastForward'),  // RB / R1
+    6: { action: 'volumeDown', repeat: true }, // LT / L2
+    7: { action: 'volumeUp', repeat: true },   // RT / R2
+    8: { action: 'fullscreen' }, // View / Share
+    9: { action: 'panel' },      // Menu / Options
+    12: key('ArrowUp'), 13: key('ArrowDown'), 14: key('ArrowLeft'), 15: key('ArrowRight'),
+  };
+
+  const held = new Map(); // botão -> instante da próxima repetição
+  const sent = new Set();  // botões cuja tecla a página recebeu e ainda não soltou
+
+  function pressed() {
+    const now = new Set();
+    if (!document.hasFocus()) return now;
+    for (const pad of readPads()) {
+      if (!pad?.connected) continue;
+      for (const i in BUTTONS) if (pad.buttons[i]?.pressed || pad.buttons[i]?.value > DEADZONE) now.add(+i);
+      const [x = 0, y = 0] = pad.axes;
+      // Só o eixo dominante conta, para diagonais não dispararem duas direções.
+      if (Math.max(Math.abs(x), Math.abs(y)) > DEADZONE)
+        now.add(Math.abs(x) > Math.abs(y) ? (x < 0 ? 14 : 15) : (y < 0 ? 12 : 13));
+    }
+    return now;
+  }
+
+  function fire(i, phase) {
+    const b = BUTTONS[i];
+    if (panel && phase !== 'up') {
+      if (phase === 'down' && (i === 1 || i === 9)) togglePanel();
+      else if (phase === 'down' && i === 2) send('exit');
+      return;
+    }
+    if (b.key) {
+      if (phase === 'up' ? !sent.delete(i) : phase === 'repeat' && !sent.has(i)) return;
+      if (phase !== 'up') sent.add(i);
+      send('key', { key: b.key, phase });
+    }
+    else if (phase === 'up' || (phase === 'repeat' && !b.repeat)) return;
+    else if (b.action === 'panel') togglePanel();
+    else send(b.action);
+  }
+
+  setInterval(() => {
+    const now = performance.now(), down = pressed();
+    for (const i of [...held.keys()]) if (!down.has(i)) { held.delete(i); fire(i, 'up'); }
+    for (const i of down) {
+      if (!held.has(i)) { held.set(i, now + REPEAT_DELAY); fire(i, 'down'); }
+      else if (now >= held.get(i)) { held.set(i, now + REPEAT_EVERY); fire(i, 'repeat'); }
+    }
+  }, 16);
+
+  // --- Painel de ajuda e avisos ------------------------------------------
+  // Só createElement/textContent: a página exige Trusted Types para innerHTML.
+  const el = (tag, style, ...children) => {
+    const n = document.createElement(tag);
+    n.style.cssText = style;
+    n.append(...children);
+    return n;
+  };
+  const FONT = 'font-family:"Segoe UI",sans-serif;color:#f1f1f1;';
+  let panel = null, toastEl = null;
+
+  function toast(text) {
+    if (!document.body) return;
+    toastEl?.remove();
+    const t = toastEl = el('div', FONT + 'position:fixed;z-index:2147483647;bottom:5vh;left:50%;transform:translateX(-50%);' +
+      'background:#282828;padding:1.6vh 3vh;border-radius:1.2vh;font-size:2.4vh', text);
+    document.body.append(t);
+    setTimeout(() => t.remove(), 3500);
+  }
+
+  function togglePanel() {
+    if (panel) { panel.remove(); panel = null; return; }
+    const row = (k, v) => el('div', 'display:flex;gap:1.5vh;padding:.7vh 0',
+      el('span', 'width:18vh;flex:none;font-weight:600', k), el('span', 'color:#ccc', v));
+    const title = (t) => el('div', 'font-size:3vh;font-weight:600;margin:0 0 1.5vh', t);
+    panel = el('div', FONT + 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.8);display:grid;place-content:center;font-size:1.8vh',
+      el('div', 'background:#212121;border-radius:2vh;padding:4vh;display:flex;gap:4vh;max-width:92vw;box-sizing:border-box',
+        el('div', '', title('Controle'),
+          row('Direcional / analógico', 'Navegar'), row('A', 'Selecionar (segure: opções)'), row('B', 'Voltar'),
+          row('X', 'Pausar / reproduzir'), row('LB · RB', 'Retroceder · avançar'), row('LT · RT', 'Volume'),
+          row('View', 'Tela cheia / janela'), row('Start', 'Esta ajuda')),
+        el('div', '', title('Teclado'),
+          row('Setas', 'Navegar'), row('Enter', 'Selecionar (segure: opções)'), row('Esc / Backspace', 'Voltar'),
+          row('Espaço / K', 'Pausar / reproduzir'), row('+ · − · M', 'Volume · mudo'),
+          row('F / F11', 'Tela cheia / janela'), row('F1', 'Esta ajuda')),
+        el('div', '', title('Mouse'),
+          row('Clique', 'Selecionar (segure: opções)'), row('Botão direito', 'Voltar'),
+          row('Roda', 'Navegar na vertical'), row('Shift + roda', 'Percorrer a fileira')),
+        el('div', 'width:34vh', title('Celular'),
+          el('p', 'color:#ccc;margin:0 0 2vh;line-height:1.5', config.dial
+            ? `Na mesma rede, abra o app do YouTube, toque em Transmitir e escolha "${config.deviceName}".`
+            : 'A descoberta automática não pôde ser iniciada neste PC. Use o código da TV abaixo.'),
+          el('p', 'color:#ccc;margin:0;line-height:1.5',
+            'Se não aparecer: aqui, abra Configurações › Vincular com o código da TV; no celular, Transmitir › Vincular com o código da TV.'))),
+      el('div', 'display:flex;gap:2vh;justify-content:center;margin-top:3vh',
+        actButton('panel', 'Fechar (B / Esc)'), actButton('fullscreen', 'Tela cheia (View / F11)'), actButton('exit', 'Sair do Telona (X / F4)')));
+    document.body?.append(panel);
+  }
+
+  // --- Teclado ------------------------------------------------------------
+  // Setas, Enter, Esc, Espaço e K já são tratados pelo próprio YouTube.
+  const typing = () => location.hash.startsWith('#/search') ||
+    /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
+  const tapKey = (k) => { send('key', { key: k, phase: 'down' }); send('key', { key: k, phase: 'up' }); };
+  const SHORTCUTS = {
+    backspace: () => tapKey('Escape'),
+    f: (e) => e.repeat || send('fullscreen'),
+    m: (e) => e.repeat || send('mute'),
+    '+': () => send('volumeUp'), '=': () => send('volumeUp'), '-': () => send('volumeDown'),
+  };
+
+  window.addEventListener('keydown', (e) => {
+    hideMouse();
+    const shortcut = SHORTCUTS[e.key.toLowerCase()];
+    if (e.key === 'F11') { if (!e.repeat) send('fullscreen'); }
+    else if (e.key === 'F1') togglePanel();
+    else if (panel) {
+      if (e.key === 'Escape' || e.key === 'Backspace') togglePanel();
+      else if (e.key === 'F4') send('exit');
+    }
+    // Na busca, letras e Backspace pertencem ao texto.
+    else if (shortcut && !e.ctrlKey && !e.altKey && !e.metaKey && !typing()) shortcut(e);
+    else return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+
+  // --- Mouse ----------------------------------------------------------------
+  // A interface de TV só ativa o que está selecionado. Aqui o clique seleciona o item sob o cursor
+  // e envia Enter; segurar o botão equivale a segurar Enter (menu de opções).
+  // Passar o mouse apenas destaca: selecionar faria as fileiras correrem sob o cursor.
+  const ITEM = 'ytlr-tile-renderer,yt-button-container,ytlr-button,[role=button],[role=menuitem],[role=tab],[role=option]';
+  const css = new CSSStyleSheet();
+  css.replaceSync(`
+    html.telona-idle, html.telona-idle * { cursor: none !important; }
+    [data-telona-hover] { outline: 3px solid rgba(255,255,255,.75) !important; outline-offset: 4px; border-radius: 12px; cursor: pointer !important; }
+    [data-telona-act] { cursor: pointer; }
+    [data-telona-act]:hover { background: #4d4d4d !important; }
+    #telona-bar { transition: opacity .2s; }
+    html.telona-idle #telona-bar { opacity: 0; pointer-events: none; }`);
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, css];
+
+  let hovered = null, press = null, bar = null, idleTimer, lastX = -1, lastY = -1, lastWheel = 0, lastReveal = -1000;
+  // Cancelar um pointerdown faria o navegador suprimir o mousedown seguinte; nele, só barramos a propagação.
+  const stop = (e) => { if (!e.type.startsWith('pointer')) e.preventDefault(); e.stopImmediatePropagation(); };
+  const itemAt = (e) => (panel ? null : e.target.closest?.(ITEM));
+
+  function setHover(item) {
+    if (hovered === item) return;
+    hovered?.removeAttribute('data-telona-hover');
+    (hovered = item)?.setAttribute('data-telona-hover', '');
+  }
+  function hideMouse() {
+    clearTimeout(idleTimer);
+    setHover(null);
+    document.documentElement?.classList.add('telona-idle');
+  }
+
+  const actButton = (act, label) => {
+    const b = el('div', FONT + 'background:#333;padding:1.1vh 2.2vh;border-radius:5vh;font-size:2vh;user-select:none', label);
+    b.dataset.telonaAct = act;
+    return b;
+  };
+  const ACTIONS = { panel: togglePanel, fullscreen: () => send('fullscreen'), back: () => tapKey('Escape'), exit: () => send('exit') };
+
+  function showMouse() {
+    if (!document.body) return;
+    document.documentElement.classList.remove('telona-idle');
+    if (!bar?.isConnected) {
+      bar = el('div', 'position:fixed;top:2vh;right:2vh;z-index:2147483645;display:flex;gap:1vh',
+        actButton('back', 'Voltar'), actButton('panel', 'Ajuda'), actButton('fullscreen', 'Tela cheia'), actButton('exit', 'Sair'));
+      bar.id = 'telona-bar';
+      document.body.append(bar);
+    }
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(hideMouse, 2500);
+  }
+
+  window.addEventListener('mousemove', (e) => {
+    // O navegador também dispara mousemove quando a página rola sob um cursor parado.
+    if (e.screenX === lastX && e.screenY === lastY) return;
+    lastX = e.screenX; lastY = e.screenY;
+    showMouse();
+    setHover(itemAt(e));
+    // Com os controles do vídeo ocultos, uma seta os faz aparecer. Visíveis, ela mudaria a seleção.
+    if (!panel && document.activeElement?.tagName === 'YTLR-WATCH-DEFAULT' && controlsHidden() && e.timeStamp - lastReveal > 1000) {
+      lastReveal = e.timeStamp;
+      tapKey('ArrowDown');
+    }
+  }, true);
+
+  const controlsHidden = () =>
+    !document.querySelector('ytlr-progress-bar')?.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const hasFocus = (item) => item.contains(document.activeElement);
+
+  /** Seleciona o item; se a interface recusar (menu lateral aberto), fecha o menu e tenta de novo. */
+  async function select(item) {
+    item.focus();
+    if (hasFocus(item)) return true;
+    if (document.activeElement?.closest('ytlr-guide-response,ytlr-guide-entry-renderer')) tapKey('ArrowRight');
+    for (let i = 0; i < 4; i++) {
+      await wait(150);
+      if (!item.isConnected) return false;
+      item.focus();
+      if (hasFocus(item)) return true;
+    }
+    return false;
+  }
+
+  function release() {
+    if (!press) return;
+    const p = press;
+    press = null;
+    clearInterval(p.timer);
+    if (p.down) send('key', { key: 'Enter', phase: 'up' });
+  }
+
+  async function pressItem(item) {
+    release();
+    const p = press = { down: false, timer: 0 };
+    const ok = await select(item);
+    if (!ok) { if (press === p) press = null; return; } // nunca ativar um item diferente do clicado
+    if (press !== p) { tapKey('Enter'); return; }       // o botão já foi solto durante a espera
+    p.down = true;
+    send('key', { key: 'Enter', phase: 'down' });
+    const start = performance.now();
+    p.timer = setInterval(() => {
+      if (performance.now() - start > REPEAT_DELAY) send('key', { key: 'Enter', phase: 'repeat' });
+    }, REPEAT_EVERY);
+  }
+
+  for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'auxclick', 'contextmenu'])
+    window.addEventListener(type, (e) => {
+      if (!e.isTrusted) return;
+      const act = e.target.closest?.('[data-telona-act]')?.dataset.telonaAct;
+      if (act) { stop(e); if (type === 'click') ACTIONS[act](); return; }
+      if (type === 'mouseup' && e.button === 0 && press) { stop(e); release(); return; }
+      if (panel) { stop(e); if (type === 'click' && e.target === panel) togglePanel(); return; }
+      // Botão direito e botão "voltar" do mouse. Sem isso o navegador sairia da página.
+      if (type === 'contextmenu') { stop(e); return; }
+      if (e.button > 0) { stop(e); if (type === 'mousedown' && (e.button === 2 || e.button === 3)) tapKey('Escape'); return; }
+      const item = itemAt(e);
+      if (!item) return; // vídeo e barra de progresso: o YouTube já trata o clique
+      stop(e);
+      if (type === 'mousedown') pressItem(item);
+    }, true);
+  window.addEventListener('blur', (e) => { if (e.target === window) release(); }, true);
+
+  // A roda vertical já move a seleção; Shift + roda (ou roda lateral) percorre a fileira.
+  window.addEventListener('wheel', (e) => {
+    if (panel) { stop(e); return; }
+    setHover(null);
+    const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+    if (Math.abs(dx) <= Math.abs(e.shiftKey ? 0 : e.deltaY)) return;
+    stop(e);
+    if (e.timeStamp - lastWheel < 90) return;
+    lastWheel = e.timeStamp;
+    tapKey(dx > 0 ? 'ArrowRight' : 'ArrowLeft');
+  }, { capture: true, passive: false });
+})();
