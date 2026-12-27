@@ -6,19 +6,26 @@ namespace Telona;
 /// <summary>Converte links do YouTube em endereços da interface de TV, e vice-versa.</summary>
 public static partial class Links
 {
+    private const string OwnScheme = "telona:"; // registrado pelo instalador
     private static readonly TimeSpan PendingLifetime = TimeSpan.FromMinutes(15);
 
     // Em arquivo, o link chega à instância já aberta e sobrevive a uma atualização feita no meio do caminho.
-    private static readonly string PendingFile = Path.Combine(MainWindow.DataDir, "link");
+    private static readonly string PendingFile = Path.Combine(AppPaths.Data, "link");
 
     public static bool IsWebUrl(string? text) =>
         Uri.TryCreate(text, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttps || u.Scheme == Uri.UriSchemeHttp);
+
+    /// <summary>Link embutido em telona:https://..., usado pelo favorito do navegador; null se não for desse tipo.</summary>
+    public static string? FromOwnScheme(string arg) =>
+        arg.StartsWith(OwnScheme, StringComparison.OrdinalIgnoreCase) ? arg[OwnScheme.Length..] : null;
 
     /// <summary>Parâmetros para abrir o vídeo ou a playlist na TV; null se o link for de outra coisa.</summary>
     public static string? ToTvQuery(string url)
     {
         if (!IsWebUrl(url)) return null;
         var uri = new Uri(url);
+        // Usuário ou porta no endereço não aparecem em links do YouTube de verdade.
+        if (uri.UserInfo.Length > 0 || !uri.IsDefaultPort) return null;
         var path = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
         var args = uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
             .Select(p => p.Split('=', 2)).Where(p => p.Length == 2)
@@ -67,7 +74,7 @@ public static partial class Links
 
     public static void SavePending(string query)
     {
-        Directory.CreateDirectory(MainWindow.DataDir);
+        Directory.CreateDirectory(AppPaths.Data);
         File.WriteAllText(PendingFile, query);
     }
 

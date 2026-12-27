@@ -83,7 +83,7 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
         core.WebResourceRequested += OnDialData;
 
         await core.AddScriptToExecuteOnDocumentCreatedAsync(Resource("inject.js")
-            .Replace("\"__CONFIG__\"", JsonSerializer.Serialize(new { deviceName = dial.FriendlyName, dial = dial.IsRunning, links = Browser.CanBeDefault })));
+            .Replace("\"__CONFIG__\"", JsonSerializer.Serialize(new { deviceName = dial.FriendlyName, dial = dial.IsRunning })));
 
         _ready = true;
         GoToTv(_pendingQuery);
@@ -143,7 +143,9 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
                 case "fullscreen": VirtualView?.RequestFullscreen(); break;
                 case "share": await ShareAsync(sender, Text(msg, "video"), Text(msg, "list")); break;
                 case "media": VirtualView?.UpdateMedia(msg.GetProperty("state")); break;
+                case "links": SendLinksState(sender); break;
                 case "defaultApp": Browser.OpenDefaultAppSettings(); break;
+                case "restoreBrowser": Browser.OpenRestoreSettings(); break;
                 case "retry": GoToTv(); break;
                 case "exit": VirtualView?.RequestExit(); break;
             }
@@ -157,6 +159,16 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
 
     private static string? Text(JsonElement msg, string name) =>
         msg.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    /// <summary>Situação atual dos links, para o painel de ajuda; o usuário pode mudá-la no Windows a qualquer momento.</summary>
+    private static void SendLinksState(CoreWebView2 core)
+    {
+        Browser.RememberDefault();
+        core.PostWebMessageAsJson(JsonSerializer.Serialize(new
+        {
+            type = "links", available = Browser.CanBeDefault, active = Browser.IsDefault, browser = Browser.FallbackName,
+        }));
+    }
 
     /// <summary>Copia o link e devolve à página o QR code, uma linha de 0 e 1 por fileira.</summary>
     private static async Task ShareAsync(CoreWebView2 core, string? video, string? list)

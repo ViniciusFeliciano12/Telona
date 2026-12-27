@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Microsoft.UI.Dispatching;
 
 namespace Telona.WinUI;
@@ -8,6 +9,15 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        // telona: vem de páginas da web. Só abre vídeos; nunca repassa um endereço ao navegador.
+        if (args.Select(Links.FromOwnScheme).FirstOrDefault(u => u is not null) is { } own)
+        {
+            if (Links.ToTvQuery(own) is not { } video) return;
+            Links.SavePending(video);
+            Run();
+            return;
+        }
+
         var url = args.FirstOrDefault(Links.IsWebUrl);
         if (url is not null)
         {
@@ -15,6 +25,13 @@ internal static class Program
             if (Links.ToTvQuery(url) is not { } query) { Browser.Open(url); return; }
             Links.SavePending(query);
         }
+        Run();
+    }
+
+    // Separado do Main para que repassar um link não carregue o WinUI nem o MAUI.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void Run()
+    {
         if (!App.ClaimSingleInstance()) return;
         Browser.RememberDefault();
 

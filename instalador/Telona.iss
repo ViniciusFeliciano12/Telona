@@ -36,6 +36,7 @@ Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 Name: "celular"; Description: "Permitir o controle pelo celular (libera o Telona no firewall, só para a rede local)"; GroupDescription: "Celular:"; Check: IsAdminInstallMode
+Name: "links"; Description: "Oferecer o Telona como app padrão de links, para abrir os do YouTube (a escolha é feita depois, no Windows)"; GroupDescription: "Experimental:"; Flags: unchecked
 
 [InstallDelete]
 ; Ao atualizar, evita sobras de arquivos da versao anterior.
@@ -49,19 +50,26 @@ Name: "{autoprograms}\{#App}"; Filename: "{app}\programa\Telona.exe"
 Name: "{autodesktop}\{#App}"; Filename: "{app}\programa\Telona.exe"; Tasks: desktopicon
 
 [Registry]
+; telona:https://... abre um video a partir de um favorito do navegador, sem mexer nos apps padrao.
+Root: HKA; Subkey: "Software\Classes\telona"; ValueType: string; ValueData: "URL:Telona"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\telona"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\telona\DefaultIcon"; ValueType: string; ValueData: "{app}\programa\Telona.exe,0"
+Root: HKA; Subkey: "Software\Classes\telona\shell\open\command"; ValueType: string; ValueData: """{app}\programa\Telona.exe"" ""%1"""
+
 ; Oferece o Telona como app padrao de links; quem escolhe e o usuario, nas Configuracoes do Windows.
+; Quem ja tinha o registro o mantem ao atualizar, mesmo sem a tarefa marcada.
 ; O Telona abre os videos do YouTube e repassa os demais links ao navegador.
-Root: HKA; Subkey: "Software\Classes\Telona.Link"; ValueType: string; ValueData: "Link do YouTube"; Flags: uninsdeletekey
-Root: HKA; Subkey: "Software\Classes\Telona.Link"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
-Root: HKA; Subkey: "Software\Classes\Telona.Link\Application"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Telona"
-Root: HKA; Subkey: "Software\Classes\Telona.Link\DefaultIcon"; ValueType: string; ValueData: "{app}\programa\Telona.exe,0"
-Root: HKA; Subkey: "Software\Classes\Telona.Link\shell\open\command"; ValueType: string; ValueData: """{app}\programa\Telona.exe"" ""%1"""
-Root: HKA; Subkey: "Software\Telona"; Flags: uninsdeletekeyifempty
-Root: HKA; Subkey: "Software\Telona\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Telona"; Flags: uninsdeletekey
-Root: HKA; Subkey: "Software\Telona\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Abre os vídeos do YouTube no Telona e os outros links no navegador."
-Root: HKA; Subkey: "Software\Telona\Capabilities\URLAssociations"; ValueType: string; ValueName: "http"; ValueData: "Telona.Link"
-Root: HKA; Subkey: "Software\Telona\Capabilities\URLAssociations"; ValueType: string; ValueName: "https"; ValueData: "Telona.Link"
-Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "Telona"; ValueData: "Software\Telona\Capabilities"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\Telona.Link"; ValueType: string; ValueData: "Link do YouTube"; Flags: uninsdeletekey; Tasks: links
+Root: HKA; Subkey: "Software\Classes\Telona.Link"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""; Tasks: links
+Root: HKA; Subkey: "Software\Classes\Telona.Link\Application"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Telona"; Tasks: links
+Root: HKA; Subkey: "Software\Classes\Telona.Link\DefaultIcon"; ValueType: string; ValueData: "{app}\programa\Telona.exe,0"; Tasks: links
+Root: HKA; Subkey: "Software\Classes\Telona.Link\shell\open\command"; ValueType: string; ValueData: """{app}\programa\Telona.exe"" ""%1"""; Tasks: links
+Root: HKA; Subkey: "Software\Telona"; Flags: uninsdeletekeyifempty; Tasks: links
+Root: HKA; Subkey: "Software\Telona\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Telona"; Flags: uninsdeletekey; Tasks: links
+Root: HKA; Subkey: "Software\Telona\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Abre os vídeos do YouTube no Telona e os outros links no navegador."; Tasks: links
+Root: HKA; Subkey: "Software\Telona\Capabilities\URLAssociations"; ValueType: string; ValueName: "http"; ValueData: "Telona.Link"; Tasks: links
+Root: HKA; Subkey: "Software\Telona\Capabilities\URLAssociations"; ValueType: string; ValueName: "https"; ValueData: "Telona.Link"; Tasks: links
+Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "Telona"; ValueData: "Software\Telona\Capabilities"; Flags: uninsdeletevalue; Tasks: links
 
 [Run]
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=all program=""{app}\programa\Telona.exe"""; Flags: runhidden; Check: IsAdminInstallMode

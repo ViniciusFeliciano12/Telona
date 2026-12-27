@@ -10,18 +10,36 @@ public static class Browser
 {
     private const string ProgId = "Telona.Link"; // registrado pelo instalador
     private const string Forwarded = "TELONA_ENCAMINHADO";
-    private static readonly string SavedFile = Path.Combine(MainWindow.DataDir, "navegador");
+    private static readonly string SavedFile = Path.Combine(AppPaths.Data, "navegador");
 
     /// <summary>O instalador registrou o Telona como opção de app padrão para links.</summary>
     public static bool CanBeDefault => RegisteredFor(Registry.LocalMachine) || RegisteredFor(Registry.CurrentUser);
+
+    /// <summary>O usuário escolheu o Telona para HTTP ou HTTPS.</summary>
+    public static bool IsDefault => DefaultProgId("https") == ProgId || DefaultProgId("http") == ProgId;
+
+    /// <summary>Nome do navegador que <see cref="Open"/> usaria agora.</summary>
+    public static string FallbackName
+    {
+        get
+        {
+            foreach (var command in Candidates())
+            {
+                if (Split(command) is not var (exe, _)) continue;
+                var name = FileVersionInfo.GetVersionInfo(exe).FileDescription;
+                return string.IsNullOrWhiteSpace(name) ? Path.GetFileNameWithoutExtension(exe) : name;
+            }
+            return "Microsoft Edge";
+        }
+    }
 
     /// <summary>Guarda o navegador padrão enquanto ele ainda não é o Telona.</summary>
     public static void RememberDefault()
     {
         try
         {
-            if (DefaultProgId() is not { } current || current == ProgId) return;
-            Directory.CreateDirectory(MainWindow.DataDir);
+            if (DefaultProgId("https") is not { } current || current == ProgId) return;
+            Directory.CreateDirectory(AppPaths.Data);
             File.WriteAllText(SavedFile, current);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
@@ -34,23 +52,51 @@ public static class Browser
         Process.Start(new ProcessStartInfo($"ms-settings:defaultapps?registeredApp{scope}=Telona") { UseShellExecute = true })?.Dispose();
     }
 
+    /// <summary>
+    /// Abre as Configurações na página do navegador anterior, onde "Definir padrão" desfaz a troca
+    /// (no Windows 10, na lista geral de apps padrão).
+    /// </summary>
+    public static void OpenRestoreSettings()
+    {
+        var page = "ms-settings:defaultapps";
+        if (SavedProgId() is { } progId && RegisteredApp(progId) is var (scope, name))
+            page += $"?registeredApp{scope}={Uri.EscapeDataString(name)}";
+        Process.Start(new ProcessStartInfo(page) { UseShellExecute = true })?.Dispose();
+    }
+
     public static void Open(string url)
     {
-        // AbsoluteUri codifica aspas e espaços: o endereço não consegue virar outro argumento.
-        url = new Uri(url).AbsoluteUri;
+        url = SafeArgument(url);
         // Se o "navegador" guardado devolver o link para cá, não insistir nele.
         var looped = Environment.GetEnvironmentVariable(Forwarded) is not null;
-        if (!looped && SavedCommand() is { } saved && Start(saved, url)) return;
-        if (InstalledBrowsers().Any(command => Start(command, url))) return;
+        if ((looped ? InstalledBrowsers() : Candidates()).Any(command => Start(command, url))) return;
         Process.Start(new ProcessStartInfo("microsoft-edge:" + url) { UseShellExecute = true })?.Dispose();
+    }
+
+    /// <summary>
+    /// O endereço segue como veio, para não alterar links de login. Só se tiver aspas, espaços ou outros
+    /// caracteres que poderiam virar outro argumento é que vai na forma codificada.
+    /// </summary>
+    internal static string SafeArgument(string url) =>
+        url.All(c => c is > ' ' and < (char)127 and not ('"' or '\\' or '<' or '>')) ? url : new Uri(url).AbsoluteUri;
+
+    private static IEnumerable<string> Candidates() =>
+        SavedCommand() is { } saved ? InstalledBrowsers().Prepend(saved) : InstalledBrowsers();
+
+    private static string? SavedProgId()
+    {
+        if (DefaultProgId("https") is { } current && current != ProgId) return current;
+        try
+        {
+            var saved = File.Exists(SavedFile) ? File.ReadAllText(SavedFile).Trim() : "";
+            return saved.Length == 0 || saved == ProgId ? null : saved;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
     private static string? SavedCommand()
     {
-        var current = DefaultProgId();
-        var progId = current is not null && current != ProgId ? current
-            : File.Exists(SavedFile) ? File.ReadAllText(SavedFile).Trim() : null;
-        if (string.IsNullOrEmpty(progId) || progId == ProgId) return null;
+        if (SavedProgId() is not { } progId) return null;
         using var key = Registry.ClassesRoot.OpenSubKey(progId + @"\shell\open\command");
         return key?.GetValue(null) as string;
     }
@@ -69,16 +115,38 @@ public static class Browser
         }
     }
 
-    private static bool Start(string command, string url)
+    /// <summary>Nome com que o navegador se registrou no Windows, exigido pelo endereço da página dele.</summary>
+    private static (string Scope, string Name)? RegisteredApp(string progId)
+    {
+        foreach (var (root, scope) in new[] { (Registry.CurrentUser, "User"), (Registry.LocalMachine, "Machine") })
+        {
+            using var apps = root.OpenSubKey(@"Software\RegisteredApplications");
+            foreach (var name in apps?.GetValueNames() ?? [])
+            {
+                if (apps!.GetValue(name) is not string path) continue;
+                using var links = root.OpenSubKey(path + @"\URLAssociations");
+                if (links?.GetValue("https") as string == progId) return (scope, name);
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Separa executável e argumentos; null se o executável não existir ou for o próprio Telona.</summary>
+    private static (string Exe, string Args)? Split(string command)
     {
         command = command.Trim();
         var end = command.StartsWith('"') ? command.IndexOf('"', 1)
             : command.IndexOf(".exe", StringComparison.OrdinalIgnoreCase) is >= 0 and var i ? i + 4 : -1;
-        if (end < 0) return false;
+        if (end < 0) return null;
         var exe = command[..end].Trim('"');
         var args = command[end..].TrimStart('"').Trim();
-        if (!File.Exists(exe) || string.Equals(exe, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase)) return false;
+        if (!File.Exists(exe) || string.Equals(exe, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase)) return null;
+        return (exe, args);
+    }
 
+    private static bool Start(string command, string url)
+    {
+        if (Split(command) is not var (exe, args)) return false;
         args = args.Contains("%1") ? args.Replace("%1", url) : $"{args} \"{url}\"".Trim();
         try
         {
@@ -90,11 +158,11 @@ public static class Browser
         catch (Win32Exception) { return false; }
     }
 
-    private static string? DefaultProgId()
+    private static string? DefaultProgId(string scheme)
     {
         var size = 260u;
         var buffer = new StringBuilder((int)size);
-        return Native.AssocQueryString(0, Native.AssocStrProgId, "https", null, buffer, ref size) == 0 ? buffer.ToString() : null;
+        return Native.AssocQueryString(0, Native.AssocStrProgId, scheme, null, buffer, ref size) == 0 ? buffer.ToString() : null;
     }
 
     private static bool RegisteredFor(RegistryKey root)

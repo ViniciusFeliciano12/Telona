@@ -1,5 +1,7 @@
 # Telona
 
+[English](README.en.md)
+
 Aplicativo de Windows que abre a interface de TV do YouTube (`youtube.com/tv`) em tela cheia e
 permite controlá-la com joystick, celular ou teclado.
 
@@ -59,14 +61,43 @@ Com um vídeo selecionado ou aberto, Y / Triângulo ou C copia o link e mostra u
 
 ## Abrir links do YouTube no Telona
 
-O Windows não permite escolher um app só para os links do YouTube. Por isso o Telona se oferece como app padrão de todos
-os links: abre os vídeos, Shorts, lives e playlists do YouTube e repassa o resto ao navegador que era o padrão.
+Para um vídeo que você achou no Reddit, no WhatsApp ou em outro lugar, há três caminhos. Os dois primeiros não mudam
+nenhum app padrão.
 
-1. No Telona instalado, abra a ajuda (F1) e clique em "Abrir links do YouTube no Telona".
-2. Na tela do Windows, escolha o Telona para HTTP e HTTPS.
+### Pelo celular
+
+Abra o link no app do YouTube, toque em Transmitir e escolha "Telona (nome do PC)". Veja [Celular](#celular).
+
+### Por um favorito no navegador do PC
+
+1. No navegador, crie um favorito chamado "Abrir no Telona" e, no lugar do endereço, cole:
+
+   ```
+   javascript:void(location.href='telona:'+location.href)
+   ```
+
+2. Com a página do vídeo aberta no YouTube, clique no favorito e autorize o navegador a abrir o Telona.
+
+O favorito só abre vídeos, Shorts, lives e playlists do YouTube; em outras páginas, não faz nada. Requer o Telona instalado
+pelo instalador.
+
+### Por qualquer link clicado no Windows (experimental)
+
+Vem desativado. O Windows não permite escolher um app só para os links do YouTube, então o Telona precisa virar o app padrão
+de **todos** os links: ele abre os do YouTube e repassa os demais ao navegador que era o padrão. Se esse navegador
+não existir mais, usa outro que esteja instalado.
+
+1. No instalador, marque a opção "Oferecer o Telona como app padrão de links". Se já instalou sem ela, execute o instalador de novo.
+2. No Telona, abra a ajuda (F1), confira qual navegador receberá os outros links e clique em "Ativar nas Configurações do Windows".
+3. Na tela do Windows, escolha o Telona para HTTP e HTTPS.
+
+Os outros links seguem para o navegador sem alteração; o Telona não os guarda nem envia a lugar nenhum.
 
 Vale para links clicados em outros programas (WhatsApp, Discord, e-mail). Um link clicado dentro do navegador continua nele.
-Para desfazer, escolha de novo o navegador em Configurações > Aplicativos > Aplicativos padrão.
+
+**Para desfazer:** na ajuda (F1), clique em "Restaurar navegador padrão" e, na tela do Windows, em "Definir padrão". O Windows
+não deixa um app fazer essa troca sozinho. No Windows 10, escolha o navegador na lista que se abre. Faça isso antes de
+desinstalar o Telona.
 
 ## Celular
 
@@ -77,6 +108,28 @@ Para desfazer, escolha de novo o navegador em Configurações > Aplicativos > Ap
 
 Se o PC não aparecer na lista, o firewall do Windows provavelmente está bloqueando. Execute o instalador de novo com a opção
 "Permitir o controle pelo celular" marcada: ele refaz a liberação só para o Telona e só para a rede local.
+
+### Portas e firewall
+
+O instalador (com a opção do celular marcada) e o `liberar-firewall.ps1` criam só estas duas regras, ambas de entrada:
+
+| Regra | Porta | Para quê |
+|---|---|---|
+| Telona (celular) TCP | TCP 47321 | DIAL: o celular lê o nome da TV e envia o código de pareamento |
+| Telona (celular) UDP | UDP 1900 | SSDP: resposta à busca do celular (grupo multicast 239.255.255.250) |
+
+- Valem só para o `Telona.exe` e para endereços da rede local (`LocalSubnet`), em todos os perfis de rede, inclusive o público.
+- O Telona só escuta nessas portas enquanto está aberto. Não usa UPnP para abrir portas no roteador.
+- O DIAL não tem senha, como nas smart TVs: qualquer aparelho da rede local pode abrir ou parar um vídeo. Pedidos vindos
+  de sites são recusados.
+- Antes de criar as regras, os dois removem as que já existem para o mesmo `Telona.exe`, porque um bloqueio antigo do Windows
+  venceria a liberação. Desinstalar o Telona também remove as regras.
+
+Para conferir, no PowerShell como administrador:
+
+```powershell
+Get-NetFirewallRule -DisplayName 'Telona (celular)*' | Get-NetFirewallPortFilter
+```
 
 ## Desenvolvimento
 
@@ -110,6 +163,7 @@ Essa cópia não se atualiza sozinha nem se oferece para abrir links. Para liber
 - `TvView.cs` / `TvViewHandler.cs`: controle MAUI sobre o WebView2 nativo, envio de teclas e navegação restrita ao YouTube.
 - `Platforms/Windows/Program.cs` / `App.xaml.cs`: entrada do app, links recebidos e instância única.
 - `Links.cs` / `Browser.cs`: leitura dos links do YouTube e repasse dos demais ao navegador.
+- `AppPaths.cs`: pasta de dados, separada para o repasse de links não carregar a interface.
 - `Web/inject.js`: leitura do controle, mouse, atalhos do teclado, painel de ajuda, avisos e estado do vídeo para o cartão de mídia.
 - `MediaCard.cs` / `AudioIdentity.cs`: cartão e teclas de mídia, nome e ícone do Telona no mixer de volume do Windows.
 - `DialServer.cs`: descoberta (SSDP, UDP 1900) e pareamento com o celular (DIAL, TCP 47321).

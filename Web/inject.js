@@ -85,7 +85,7 @@
     return n;
   };
   const FONT = 'font-family:"Segoe UI",sans-serif;color:#f1f1f1;';
-  let panel = null, sharePanel = null, toastEl = null;
+  let panel = null, sharePanel = null, linksBox = null, toastEl = null;
 
   function toast(text) {
     if (!document.body) return;
@@ -96,7 +96,7 @@
     setTimeout(() => t.remove(), 3500);
   }
 
-  function closePanel() { panel?.remove(); panel = sharePanel = null; }
+  function closePanel() { panel?.remove(); panel = sharePanel = linksBox = null; }
   const OVERLAY = FONT + 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.8);display:grid;place-content:center;font-size:1.8vh';
 
   function togglePanel() {
@@ -104,6 +104,7 @@
     const row = (k, v) => el('div', 'display:flex;gap:1.5vh;padding:.7vh 0',
       el('span', 'width:18vh;flex:none;font-weight:600', k), el('span', 'color:#ccc', v));
     const title = (t) => el('div', 'font-size:3vh;font-weight:600;margin:0 0 1.5vh', t);
+    linksBox = el('div', 'display:none');
     panel = el('div', OVERLAY,
       el('div', 'background:#212121;border-radius:2vh;padding:4vh;display:flex;gap:4vh;max-width:92vw;box-sizing:border-box',
         el('div', '', title('Controle'),
@@ -124,11 +125,32 @@
             : 'A descoberta automática não pôde ser iniciada neste PC. Use o código da TV abaixo.'),
           el('p', 'color:#ccc;margin:0;line-height:1.5',
             'Se não aparecer: aqui, abra Configurações › Vincular com o código da TV; no celular, Transmitir › Vincular com o código da TV.'))),
+      linksBox,
       el('div', 'display:flex;gap:2vh;justify-content:center;margin-top:3vh',
         actButton('panel', 'Fechar (B / Esc)'), actButton('fullscreen', 'Tela cheia (View / F11)'),
-        ...(config.links ? [actButton('defaultApp', 'Abrir links do YouTube no Telona')] : []), actButton('exit', 'Sair do Telona (X / F4)')));
+        actButton('exit', 'Sair do Telona (X / F4)')));
     document.body?.append(panel);
+    send('links');
   }
+
+  // Links do YouTube no Telona: recurso opcional, que depende do app padrão escolhido no Windows.
+  function showLinks({ available, active, browser }) {
+    if (!linksBox || !(available || active)) return;
+    // Sem mudança, não refazer: o clique que devolve o foco à janela perderia o botão no meio.
+    const state = JSON.stringify([active, browser]);
+    if (linksBox.dataset.state === state) return;
+    linksBox.dataset.state = state;
+    linksBox.style.cssText = 'background:#212121;border-radius:2vh;padding:2.5vh 4vh;margin-top:2vh;display:flex;gap:4vh;align-items:center;max-width:92vw;box-sizing:border-box';
+    linksBox.replaceChildren(
+      el('div', 'flex:1;width:0',
+        el('div', 'font-size:2.2vh;font-weight:600;margin-bottom:.8vh', `Links do YouTube no Telona (experimental): ${active ? 'ativado' : 'desativado'}`),
+        el('div', 'color:#ccc;line-height:1.5', active
+          ? `O Windows entrega ao Telona todos os links. Os que não são de vídeos do YouTube são repassados ao ${browser}.`
+          : `Opcional. O Telona vira o app padrão de todos os links do Windows e repassa ao ${browser} os que não são de vídeos do YouTube.`)),
+      active ? actButton('restoreBrowser', 'Restaurar navegador padrão') : actButton('defaultApp', 'Ativar nas Configurações do Windows'));
+  }
+  // Ao voltar das Configurações do Windows com a ajuda aberta.
+  window.addEventListener('focus', (e) => { if (e.target === window && linksBox) send('links'); }, true);
 
   // --- Compartilhar -------------------------------------------------------
   // O vídeo selecionado (a miniatura traz o identificador) ou, sem seleção, o que está aberto.
@@ -149,6 +171,7 @@
 
   webview.addEventListener('message', ({ data }) => {
     if (data?.type === 'media') { mediaCommand(data); return; }
+    if (data?.type === 'links') { showLinks(data); return; }
     if (data?.type !== 'share' || !document.body) return;
     closePanel();
     const size = data.qr.length;
@@ -275,7 +298,7 @@
     b.dataset.telonaAct = act;
     return b;
   };
-  const ACTIONS = { panel: togglePanel, close: closePanel, share, defaultApp: () => send('defaultApp'), fullscreen: () => send('fullscreen'), back: () => tapKey('Escape'), exit: () => send('exit') };
+  const ACTIONS = { panel: togglePanel, close: closePanel, share, defaultApp: () => send('defaultApp'), restoreBrowser: () => send('restoreBrowser'), fullscreen: () => send('fullscreen'), back: () => tapKey('Escape'), exit: () => send('exit') };
 
   function showMouse() {
     if (!document.body) return;

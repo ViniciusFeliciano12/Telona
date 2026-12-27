@@ -5,9 +5,6 @@ namespace Telona;
 /// <summary>Janela única do app: liga a TV (WebView2), o servidor do celular e a tela cheia.</summary>
 public class MainWindow : Window
 {
-    internal static readonly string DataDir =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Telona");
-
     private bool _tvOpen;
     private readonly DialServer _dial;
     private readonly TvView _tv;
@@ -24,11 +21,11 @@ public class MainWindow : Window
         Width = 1280;
         Height = 720;
 
-        Directory.CreateDirectory(DataDir);
-        _dial = new DialServer(DataDir);
-        _updater = new Updater(DataDir);
+        Directory.CreateDirectory(AppPaths.Data);
+        _dial = new DialServer(AppPaths.Data);
+        _updater = new Updater(AppPaths.Data);
 
-        _tv = new TvView(_dial, Path.Combine(DataDir, "WebView2"));
+        _tv = new TvView(_dial, Path.Combine(AppPaths.Data, "WebView2"));
         _tv.ExitRequested += () => Application.Current?.Quit();
         _tv.FullscreenRequested += () => SetFullscreen(!IsFullscreen);
         _root.Add(_launcher);
