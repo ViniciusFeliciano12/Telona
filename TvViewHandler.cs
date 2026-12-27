@@ -18,6 +18,7 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
     private const string TvUserAgent =
         "Mozilla/5.0 (PS4; Leanback Shell) Cobalt/26.lts.0-qa; compatible; Telona/0.1";
 
+    private readonly AudioIdentity _audio = new();
     private bool _ready;
     private bool _showingOffline;
     private string? _pendingQuery; // pedido do celular que chegou antes de o navegador estar pronto
@@ -40,6 +41,7 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
 
     protected override void DisconnectHandler(WebView2 platformView)
     {
+        _audio.Dispose();
         platformView.Close();
         base.DisconnectHandler(platformView);
     }
@@ -48,7 +50,11 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
     {
         var dial = VirtualView.Dial;
         var env = await CoreWebView2Environment.CreateWithOptionsAsync(null, VirtualView.ProfileDir,
-            new CoreWebView2EnvironmentOptions { AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required" });
+            new CoreWebView2EnvironmentOptions
+            {
+                // HardwareMediaKeyHandling: cartão e teclas de mídia do WebView2; quem cuida disso é o MediaCard.
+                AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required --disable-features=HardwareMediaKeyHandling",
+            });
         await web.EnsureCoreWebView2Async(env);
 
         var core = web.CoreWebView2;
@@ -62,6 +68,11 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
 #if !DEBUG
         s.AreDevToolsEnabled = false;
 #endif
+
+        void UpdateAudio() => _audio.SetProcesses(env.GetProcessInfos().Select(p => p.ProcessId));
+        env.ProcessInfosChanged += (_, _) => UpdateAudio();
+        UpdateAudio();
+        core.IsDocumentPlayingAudioChanged += (_, _) => _audio.ApplyNow();
 
         core.WindowCloseRequested += (_, _) => VirtualView?.RequestExit(); // opção "Sair" do próprio YouTube
         core.NewWindowRequested += (_, e) => e.Handled = true;
@@ -87,6 +98,12 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
         var url = $"{TvUrl}?additionalDataUrl={Uri.EscapeDataString(DialServer.DialDataUrl)}";
         if (!string.IsNullOrEmpty(query)) url += "&" + query;
         Core.Navigate(url);
+    }
+
+    /// <summary>Botão do cartão de mídia do Windows; quem executa é a página (inject.js).</summary>
+    public void MediaCommand(string name, double? value)
+    {
+        if (_ready && !_showingOffline) Core?.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "media", name, value }));
     }
 
     private static bool IsYouTube(string? uri) =>
@@ -125,6 +142,7 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
                 case "mute": Native.TapKey(Native.VolumeMute); break;
                 case "fullscreen": VirtualView?.RequestFullscreen(); break;
                 case "share": await ShareAsync(sender, Text(msg, "video"), Text(msg, "list")); break;
+                case "media": VirtualView?.UpdateMedia(msg.GetProperty("state")); break;
                 case "defaultApp": Browser.OpenDefaultAppSettings(); break;
                 case "retry": GoToTv(); break;
                 case "exit": VirtualView?.RequestExit(); break;
@@ -159,6 +177,7 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
         ["ArrowUp"] = 38, ["ArrowDown"] = 40, ["ArrowLeft"] = 37, ["ArrowRight"] = 39,
         ["Enter"] = 13, ["Escape"] = 27,
         ["MediaPlayPause"] = 179, ["MediaRewind"] = 227, ["MediaFastForward"] = 228,
+        ["MediaTrackNext"] = 176, ["MediaTrackPrevious"] = 177,
     };
 
     /// <summary>Envia a tecla pelo protocolo do navegador, para a página tratá-la como um teclado/controle real.</summary>

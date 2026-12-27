@@ -110,7 +110,8 @@ Essa cópia não se atualiza sozinha nem se oferece para abrir links. Para liber
 - `TvView.cs` / `TvViewHandler.cs`: controle MAUI sobre o WebView2 nativo, envio de teclas e navegação restrita ao YouTube.
 - `Platforms/Windows/Program.cs` / `App.xaml.cs`: entrada do app, links recebidos e instância única.
 - `Links.cs` / `Browser.cs`: leitura dos links do YouTube e repasse dos demais ao navegador.
-- `Web/inject.js`: leitura do controle, mouse, atalhos do teclado, painel de ajuda, avisos.
+- `Web/inject.js`: leitura do controle, mouse, atalhos do teclado, painel de ajuda, avisos e estado do vídeo para o cartão de mídia.
+- `MediaCard.cs` / `AudioIdentity.cs`: cartão e teclas de mídia, nome e ícone do Telona no mixer de volume do Windows.
 - `DialServer.cs`: descoberta (SSDP, UDP 1900) e pareamento com o celular (DIAL, TCP 47321).
 
 Os dados (login, cookies) ficam em `%LOCALAPPDATA%\Telona`.

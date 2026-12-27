@@ -107,6 +107,12 @@ public class MainWindow : Window
         _launcher.SetBusy("Abrindo o YouTube…");
         var loaded = new TaskCompletionSource();
         _tv.PageLoaded += () => loaded.TrySetResult();
+        if (Native is { } window)
+        {
+            var media = new MediaCard(WinRT.Interop.WindowNative.GetWindowHandle(window),
+                (name, value) => Dispatcher.Dispatch(() => _tv.MediaCommand(name, value)));
+            _tv.MediaChanged += media.Update;
+        }
         _dial.Start();
         _root.Insert(0, _tv);
         _tvOpen = true;

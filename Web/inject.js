@@ -148,6 +148,7 @@
   }
 
   webview.addEventListener('message', ({ data }) => {
+    if (data?.type === 'media') { mediaCommand(data); return; }
     if (data?.type !== 'share' || !document.body) return;
     closePanel();
     const size = data.qr.length;
@@ -168,6 +169,46 @@
         actButton('close', 'Fechar (B / Esc)')));
     document.body.append(panel);
   });
+
+  // --- Cartão de mídia do Windows -----------------------------------------
+  const player = () => document.querySelector('.html5-video-player');
+  function mediaState() {
+    const v = document.querySelector('video'), m = navigator.mediaSession?.metadata;
+    return {
+      title: m?.title || '', artist: m?.artist || '', art: m?.artwork?.at(-1)?.src || '',
+      // Do player, e não do <video>: vídeos seguidos são emendados no mesmo elemento e o tempo dele acumula.
+      time: player()?.getCurrentTime?.() || 0, duration: player()?.getDuration?.() || 0,
+      paused: !v?.src || v.paused,
+    };
+  }
+  // A cada mudança e, tocando, a cada 5 s pela posição.
+  let sentMedia = '', sentAt = 0;
+  setInterval(() => {
+    const s = mediaState(), id = JSON.stringify([s.title, s.artist, s.art, s.duration, s.paused]);
+    if (id === sentMedia && (s.paused || Date.now() - sentAt < 5000)) return;
+    sentMedia = id; sentAt = Date.now();
+    send('media', { state: s });
+  }, 1000);
+
+  // Com o Telona em foco, uma tecla de mídia do teclado pode chegar pela página e também pelo cartão:
+  // vale a primeira, senão o vídeo pausaria e voltaria a tocar.
+  const SAME_PRESS = 400;
+  let lastMediaKey = -SAME_PRESS, lastMediaCommand = -SAME_PRESS, ownMediaKey = '';
+  window.addEventListener('keydown', (e) => {
+    if (!/^Media(PlayPause|Play|Pause|Stop|TrackNext|TrackPrevious)$/.test(e.key)) return;
+    if (e.key === ownMediaKey) { ownMediaKey = ''; return; }
+    if (performance.now() - lastMediaCommand < SAME_PRESS) { e.preventDefault(); e.stopImmediatePropagation(); }
+    else lastMediaKey = performance.now();
+  }, true);
+
+  function mediaCommand({ name, value }) {
+    if (name === 'seek') { player()?.seekTo?.(value, true); sentAt = 0; return; }
+    if (performance.now() - lastMediaKey < SAME_PRESS) return;
+    lastMediaCommand = performance.now();
+    if (name === 'play') player()?.playVideo?.();
+    else if (name === 'pause') player()?.pauseVideo?.();
+    else tapKey(ownMediaKey = name === 'next' ? 'MediaTrackNext' : 'MediaTrackPrevious');
+  }
 
   // --- Teclado ------------------------------------------------------------
   // Setas, Enter, Esc, Espaço e K já são tratados pelo próprio YouTube.
