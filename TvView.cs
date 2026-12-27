@@ -8,10 +8,12 @@ public class TvView(DialServer dial, string profileDir) : View
 
     public event Action? ExitRequested;
     public event Action? FullscreenRequested;
+    public event Action? PageLoaded;
 
     public void GoToTv(string? query = null) => (Handler as TvViewHandler)?.GoToTv(query);
     public void FocusTv() => (Handler as TvViewHandler)?.FocusTv();
 
     internal void RequestExit() => ExitRequested?.Invoke();
     internal void RequestFullscreen() => FullscreenRequested?.Invoke();
+    internal void NotifyPageLoaded() => PageLoaded?.Invoke();
 }

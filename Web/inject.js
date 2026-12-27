@@ -22,6 +22,7 @@
     0: key('Enter'),             // A / X
     1: key('Escape'),            // B / Círculo
     2: key('MediaPlayPause'),    // X / Quadrado
+    3: { action: 'share' },      // Y / Triângulo
     4: key('MediaRewind'),       // LB / L1
     5: key('MediaFastForward'),  // RB / R1
     6: { action: 'volumeDown', repeat: true }, // LT / L2
@@ -51,8 +52,8 @@
   function fire(i, phase) {
     const b = BUTTONS[i];
     if (panel && phase !== 'up') {
-      if (phase === 'down' && (i === 1 || i === 9)) togglePanel();
-      else if (phase === 'down' && i === 2) send('exit');
+      if (phase === 'down' && (i === 1 || i === 9 || (i === 3 && panel === sharePanel))) closePanel();
+      else if (phase === 'down' && i === 2 && panel !== sharePanel) send('exit');
       return;
     }
     if (b.key) {
@@ -62,6 +63,7 @@
     }
     else if (phase === 'up' || (phase === 'repeat' && !b.repeat)) return;
     else if (b.action === 'panel') togglePanel();
+    else if (b.action === 'share') share();
     else send(b.action);
   }
 
@@ -83,7 +85,7 @@
     return n;
   };
   const FONT = 'font-family:"Segoe UI",sans-serif;color:#f1f1f1;';
-  let panel = null, toastEl = null;
+  let panel = null, sharePanel = null, toastEl = null;
 
   function toast(text) {
     if (!document.body) return;
@@ -94,20 +96,24 @@
     setTimeout(() => t.remove(), 3500);
   }
 
+  function closePanel() { panel?.remove(); panel = sharePanel = null; }
+  const OVERLAY = FONT + 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.8);display:grid;place-content:center;font-size:1.8vh';
+
   function togglePanel() {
-    if (panel) { panel.remove(); panel = null; return; }
+    if (panel) { closePanel(); return; }
     const row = (k, v) => el('div', 'display:flex;gap:1.5vh;padding:.7vh 0',
       el('span', 'width:18vh;flex:none;font-weight:600', k), el('span', 'color:#ccc', v));
     const title = (t) => el('div', 'font-size:3vh;font-weight:600;margin:0 0 1.5vh', t);
-    panel = el('div', FONT + 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.8);display:grid;place-content:center;font-size:1.8vh',
+    panel = el('div', OVERLAY,
       el('div', 'background:#212121;border-radius:2vh;padding:4vh;display:flex;gap:4vh;max-width:92vw;box-sizing:border-box',
         el('div', '', title('Controle'),
           row('Direcional / analógico', 'Navegar'), row('A', 'Selecionar (segure: opções)'), row('B', 'Voltar'),
           row('X', 'Pausar / reproduzir'), row('LB · RB', 'Retroceder · avançar'), row('LT · RT', 'Volume'),
+          row('Y', 'Compartilhar o vídeo'),
           row('View', 'Tela cheia / janela'), row('Start', 'Esta ajuda')),
         el('div', '', title('Teclado'),
           row('Setas', 'Navegar'), row('Enter', 'Selecionar (segure: opções)'), row('Esc / Backspace', 'Voltar'),
-          row('Espaço / K', 'Pausar / reproduzir'), row('+ · − · M', 'Volume · mudo'),
+          row('Espaço / K', 'Pausar / reproduzir'), row('+ · − · M', 'Volume · mudo'), row('C', 'Compartilhar o vídeo'),
           row('F / F11', 'Tela cheia / janela'), row('F1', 'Esta ajuda')),
         el('div', '', title('Mouse'),
           row('Clique', 'Selecionar (segure: opções)'), row('Botão direito', 'Voltar'),
@@ -119,9 +125,49 @@
           el('p', 'color:#ccc;margin:0;line-height:1.5',
             'Se não aparecer: aqui, abra Configurações › Vincular com o código da TV; no celular, Transmitir › Vincular com o código da TV.'))),
       el('div', 'display:flex;gap:2vh;justify-content:center;margin-top:3vh',
-        actButton('panel', 'Fechar (B / Esc)'), actButton('fullscreen', 'Tela cheia (View / F11)'), actButton('exit', 'Sair do Telona (X / F4)')));
+        actButton('panel', 'Fechar (B / Esc)'), actButton('fullscreen', 'Tela cheia (View / F11)'),
+        ...(config.links ? [actButton('defaultApp', 'Abrir links do YouTube no Telona')] : []), actButton('exit', 'Sair do Telona (X / F4)')));
     document.body?.append(panel);
   }
+
+  // --- Compartilhar -------------------------------------------------------
+  // O vídeo selecionado (a miniatura traz o identificador) ou, sem seleção, o que está aberto.
+  function shareTarget() {
+    const tile = document.activeElement?.closest?.('ytlr-tile-renderer');
+    const id = tile?.outerHTML.match(/\/vi(?:_webp)?\/([\w-]{11})\//)?.[1];
+    if (id) return { video: id };
+    const args = new URLSearchParams(location.hash.split('?')[1]);
+    const video = args.get('v'), list = args.get('list');
+    return video || list ? { video, list } : null;
+  }
+
+  function share() {
+    const target = shareTarget();
+    if (target) send('share', target);
+    else toast('Selecione ou abra um vídeo para compartilhar');
+  }
+
+  webview.addEventListener('message', ({ data }) => {
+    if (data?.type !== 'share' || !document.body) return;
+    closePanel();
+    const size = data.qr.length;
+    const canvas = el('canvas', 'width:38vh;height:38vh;image-rendering:pixelated;border-radius:1.2vh');
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    data.qr.forEach((row, y) => [...row].forEach((dark, x) => {
+      ctx.fillStyle = dark === '1' ? '#000' : '#fff';
+      ctx.fillRect(x, y, 1, 1);
+    }));
+    panel = sharePanel = el('div', OVERLAY,
+      el('div', 'background:#212121;border-radius:2vh;padding:4vh 6vh;display:grid;justify-items:center;gap:2vh',
+        el('div', 'font-size:3vh;font-weight:600', 'Compartilhar vídeo'),
+        canvas,
+        el('div', 'font-size:2.4vh;user-select:text', data.url),
+        el('div', 'color:#ccc', data.copied ? 'Link copiado. Para enviar pelo celular, aponte a câmera para o código.'
+          : 'Não foi possível copiar o link. Aponte a câmera do celular para o código.'),
+        actButton('close', 'Fechar (B / Esc)')));
+    document.body.append(panel);
+  });
 
   // --- Teclado ------------------------------------------------------------
   // Setas, Enter, Esc, Espaço e K já são tratados pelo próprio YouTube.
@@ -132,6 +178,7 @@
     backspace: () => tapKey('Escape'),
     f: (e) => e.repeat || send('fullscreen'),
     m: (e) => e.repeat || send('mute'),
+    c: (e) => e.repeat || share(),
     '+': () => send('volumeUp'), '=': () => send('volumeUp'), '-': () => send('volumeDown'),
   };
 
@@ -141,8 +188,8 @@
     if (e.key === 'F11') { if (!e.repeat) send('fullscreen'); }
     else if (e.key === 'F1') togglePanel();
     else if (panel) {
-      if (e.key === 'Escape' || e.key === 'Backspace') togglePanel();
-      else if (e.key === 'F4') send('exit');
+      if (e.key === 'Escape' || e.key === 'Backspace' || (panel === sharePanel && e.key.toLowerCase() === 'c' && !e.repeat)) closePanel();
+      else if (e.key === 'F4' && panel !== sharePanel) send('exit');
     }
     // Na busca, letras e Backspace pertencem ao texto.
     else if (shortcut && !e.ctrlKey && !e.altKey && !e.metaKey && !typing()) shortcut(e);
@@ -187,14 +234,14 @@
     b.dataset.telonaAct = act;
     return b;
   };
-  const ACTIONS = { panel: togglePanel, fullscreen: () => send('fullscreen'), back: () => tapKey('Escape'), exit: () => send('exit') };
+  const ACTIONS = { panel: togglePanel, close: closePanel, share, defaultApp: () => send('defaultApp'), fullscreen: () => send('fullscreen'), back: () => tapKey('Escape'), exit: () => send('exit') };
 
   function showMouse() {
     if (!document.body) return;
     document.documentElement.classList.remove('telona-idle');
     if (!bar?.isConnected) {
       bar = el('div', 'position:fixed;top:2vh;right:2vh;z-index:2147483645;display:flex;gap:1vh',
-        actButton('back', 'Voltar'), actButton('panel', 'Ajuda'), actButton('fullscreen', 'Tela cheia'), actButton('exit', 'Sair'));
+        actButton('back', 'Voltar'), actButton('share', 'Compartilhar'), actButton('panel', 'Ajuda'), actButton('fullscreen', 'Tela cheia'), actButton('exit', 'Sair'));
       bar.id = 'telona-bar';
       document.body.append(bar);
     }
@@ -263,7 +310,7 @@
       const act = e.target.closest?.('[data-telona-act]')?.dataset.telonaAct;
       if (act) { stop(e); if (type === 'click') ACTIONS[act](); return; }
       if (type === 'mouseup' && e.button === 0 && press) { stop(e); release(); return; }
-      if (panel) { stop(e); if (type === 'click' && e.target === panel) togglePanel(); return; }
+      if (panel) { stop(e); if (type === 'click' && e.target === panel) closePanel(); return; }
       // Botão direito e botão "voltar" do mouse. Sem isso o navegador sairia da página.
       if (type === 'contextmenu') { stop(e); return; }
       if (e.button > 0) { stop(e); if (type === 'mousedown' && (e.button === 2 || e.button === 3)) tapKey('Escape'); return; }

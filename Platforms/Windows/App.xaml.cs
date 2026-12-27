@@ -4,22 +4,37 @@ public partial class App : MauiWinUIApplication
 {
     private static EventWaitHandle? _showSignal;
     private static Mutex? _running; // o instalador consulta este nome para pedir que o app seja fechado
+    private static Mutex? _process; // existe até o processo terminar; ao atualizar, o instalador espera por isso
 
-    public App()
+    /// <summary>Uma única instância: abrir de novo apenas traz a janela existente para frente, com o link, se houver.</summary>
+    public static bool ClaimSingleInstance()
     {
-        // Uma única instância: abrir de novo apenas traz a janela existente para frente.
         _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Telona.Show", out var isFirst);
         if (!isFirst)
         {
+            Native.AllowSetForegroundWindow(-1); // quem recebeu o clique cede a vez à instância aberta
             _showSignal.Set();
-            Environment.Exit(0);
+            return false;
         }
 
-        _running = new Mutex(false, @"Local\Telona.Running");
+        _process = new Mutex(false, @"Local\Telona.Process");
+        SetBlocksInstaller(true);
+        return true;
+    }
+
+    public App()
+    {
         InitializeComponent();
-        ThreadPool.RegisterWaitForSingleObject(_showSignal, (_, _) =>
-            MainWindow.Current?.Dispatcher.Dispatch(MainWindow.Current.BringToFront),
+        ThreadPool.RegisterWaitForSingleObject(_showSignal!, (_, _) =>
+            MainWindow.Current?.Dispatcher.Dispatch(MainWindow.Current.OnOpenedAgain),
             null, Timeout.Infinite, executeOnlyOnce: false);
+    }
+
+    /// <summary>Desligado só na atualização, quando é o próprio app que abre o instalador.</summary>
+    public static void SetBlocksInstaller(bool on)
+    {
+        if (on) _running ??= new Mutex(false, @"Local\Telona.Running");
+        else { _running?.Dispose(); _running = null; }
     }
 
     protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();

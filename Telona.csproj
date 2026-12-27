@@ -12,19 +12,28 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
 
+    <!-- A entrada do app é Platforms\Windows\Program.cs. -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+
     <!-- .exe comum, sem pacote MSIX e sem exigir a instalação do Windows App Runtime -->
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
 
     <ApplicationTitle>Telona</ApplicationTitle>
     <ApplicationId>br.telona.app</ApplicationId>
-    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
-    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>0.2.0</ApplicationDisplayVersion>
+    <ApplicationVersion>2</ApplicationVersion>
+    <Version>$(ApplicationDisplayVersion)</Version>
+    <!-- Onde o app procura versões novas; pode ser trocado na compilação para testar a atualização. -->
+    <UpdateFeed Condition="'$(UpdateFeed)' == ''">https://api.github.com/repos/ViniciusFeliciano12/Telona/releases/latest</UpdateFeed>
   </PropertyGroup>
   <ItemGroup>
     <MauiIcon Include="Resources\AppIcon\appicon.svg" Color="#0F0F0F" />
+    <MauiImage Include="Resources\Images\logo.svg" BaseSize="456,456" />
+    <AssemblyMetadata Include="UpdateFeed" Value="$(UpdateFeed)" />
     <EmbeddedResource Include="Web\inject.js" LogicalName="inject.js" />
     <EmbeddedResource Include="Web\offline.html" LogicalName="offline.html" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
   </ItemGroup>
 </Project>

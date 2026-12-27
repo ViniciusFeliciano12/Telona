@@ -17,6 +17,7 @@ PrivilegesRequiredOverridesAllowed=commandline
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
+ChangesAssociations=yes
 AppMutex=Local\Telona.Running
 OutputDir=saida
 OutputBaseFilename=Telona-{#Versao}-instalador
@@ -47,11 +48,28 @@ Source: "{#Origem}\*"; DestDir: "{app}\programa"; Excludes: "*.pdb,Microsoft.Web
 Name: "{autoprograms}\{#App}"; Filename: "{app}\programa\Telona.exe"
 Name: "{autodesktop}\{#App}"; Filename: "{app}\programa\Telona.exe"; Tasks: desktopicon
 
+[Registry]
+; Oferece o Telona como app padrao de links; quem escolhe e o usuario, nas Configuracoes do Windows.
+; O Telona abre os videos do YouTube e repassa os demais links ao navegador.
+Root: HKA; Subkey: "Software\Classes\Telona.Link"; ValueType: string; ValueData: "Link do YouTube"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Telona.Link"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Telona.Link\Application"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Telona"
+Root: HKA; Subkey: "Software\Classes\Telona.Link\DefaultIcon"; ValueType: string; ValueData: "{app}\programa\Telona.exe,0"
+Root: HKA; Subkey: "Software\Classes\Telona.Link\shell\open\command"; ValueType: string; ValueData: """{app}\programa\Telona.exe"" ""%1"""
+Root: HKA; Subkey: "Software\Telona"; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Telona\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Telona"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Telona\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Abre os vídeos do YouTube no Telona e os outros links no navegador."
+Root: HKA; Subkey: "Software\Telona\Capabilities\URLAssociations"; ValueType: string; ValueName: "http"; ValueData: "Telona.Link"
+Root: HKA; Subkey: "Software\Telona\Capabilities\URLAssociations"; ValueType: string; ValueName: "https"; ValueData: "Telona.Link"
+Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "Telona"; ValueData: "Software\Telona\Capabilities"; Flags: uninsdeletevalue
+
 [Run]
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=all program=""{app}\programa\Telona.exe"""; Flags: runhidden; Check: IsAdminInstallMode
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#Regra} TCP"" dir=in action=allow program=""{app}\programa\Telona.exe"" protocol=TCP localport={#Porta} remoteip=LocalSubnet profile=any"; Flags: runhidden; Tasks: celular
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#Regra} UDP"" dir=in action=allow program=""{app}\programa\Telona.exe"" protocol=UDP localport=1900 remoteip=LocalSubnet profile=any"; Flags: runhidden; Tasks: celular
 Filename: "{app}\programa\Telona.exe"; Description: "{cm:LaunchProgram,{#App}}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+; Atualizacao iniciada pelo proprio Telona: reabre sozinho, sem privilegios de administrador.
+Filename: "{app}\programa\Telona.exe"; Parameters: "--atualizado"; Flags: nowait runasoriginaluser; Check: IsSelfUpdate
 
 [UninstallRun]
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=all program=""{app}\programa\Telona.exe"""; Flags: runhidden; RunOnceId: "firewall"; Check: IsAdminInstallMode
@@ -60,6 +78,33 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=
 const
   WebView2Key = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
   WebView2Url = 'https://go.microsoft.com/fwlink/p/?LinkId=2124703';
+
+function IsSelfUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:ATUALIZAR|0}') = '1';
+end;
+
+{ Avisa o Telona de que a permissao foi dada: ele fecha e a instalacao continua. }
+function InitializeSetup: Boolean;
+begin
+  if IsSelfUpdate and (IsAdmin or not IsAdminInstallMode) then
+    CreateMutex('Local\Telona.InstallerReady');
+  Result := True;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  I: Integer;
+begin
+  Result := '';
+  if not IsSelfUpdate then Exit;
+  for I := 1 to 100 do
+  begin
+    if not CheckForMutexes('Local\Telona.Process') then Exit;
+    Sleep(200);
+  end;
+  Result := 'O Telona não fechou a tempo. Feche-o e tente de novo.';
+end;
 
 function HasVersion(Root: Integer; Key: String): Boolean;
 var

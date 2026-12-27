@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Maui.Handlers;
 using Microsoft.UI.Xaml;
 using Microsoft.Web.WebView2.Core;
+using QRCoder;
 using WebView2 = Microsoft.UI.Xaml.Controls.WebView2;
 
 namespace Telona;
@@ -71,7 +72,7 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
         core.WebResourceRequested += OnDialData;
 
         await core.AddScriptToExecuteOnDocumentCreatedAsync(Resource("inject.js")
-            .Replace("\"__CONFIG__\"", JsonSerializer.Serialize(new { deviceName = dial.FriendlyName, dial = dial.IsRunning })));
+            .Replace("\"__CONFIG__\"", JsonSerializer.Serialize(new { deviceName = dial.FriendlyName, dial = dial.IsRunning, links = Browser.CanBeDefault })));
 
         _ready = true;
         GoToTv(_pendingQuery);
@@ -101,6 +102,7 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
 
     private void OnNavigationCompleted(CoreWebView2 sender, CoreWebView2NavigationCompletedEventArgs e)
     {
+        if (e.IsSuccess) VirtualView?.NotifyPageLoaded();
         if (e.IsSuccess || _showingOffline || e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled) return;
         _showingOffline = true;
         sender.NavigateToString(Resource("offline.html"));
@@ -122,6 +124,8 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
                 case "volumeDown": Native.TapKey(Native.VolumeDown); break;
                 case "mute": Native.TapKey(Native.VolumeMute); break;
                 case "fullscreen": VirtualView?.RequestFullscreen(); break;
+                case "share": await ShareAsync(sender, Text(msg, "video"), Text(msg, "list")); break;
+                case "defaultApp": Browser.OpenDefaultAppSettings(); break;
                 case "retry": GoToTv(); break;
                 case "exit": VirtualView?.RequestExit(); break;
             }
@@ -131,6 +135,23 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
         {
             // Mensagem malformada ou página trocando no meio do comando: ignorar.
         }
+    }
+
+    private static string? Text(JsonElement msg, string name) =>
+        msg.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    /// <summary>Copia o link e devolve à página o QR code, uma linha de 0 e 1 por fileira.</summary>
+    private static async Task ShareAsync(CoreWebView2 core, string? video, string? list)
+    {
+        if (Links.ToShareUrl(video, list) is not { } url) return;
+        var copied = true;
+        try { await Clipboard.Default.SetTextAsync(url); }
+        catch (System.Runtime.InteropServices.COMException) { copied = false; } // outro programa está usando a área de transferência
+
+        using var generator = new QRCodeGenerator();
+        using var qr = generator.CreateQrCode(url, QRCodeGenerator.ECCLevel.M);
+        var rows = qr.ModuleMatrix.Select(row => string.Concat(row.Cast<bool>().Select(dark => dark ? '1' : '0')));
+        core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "share", url, copied, qr = rows }));
     }
 
     private static readonly Dictionary<string, int> Keys = new()

@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace Telona;
 
@@ -10,6 +11,14 @@ internal static class Native
 
     [DllImport("user32.dll")]
     private static extern void keybd_event(byte key, byte scan, uint flags, nuint extra);
+
+    public const int AssocStrProgId = 20;
+
+    [DllImport("shlwapi.dll", CharSet = CharSet.Unicode, EntryPoint = "AssocQueryStringW")]
+    public static extern int AssocQueryString(uint flags, int kind, string association, string? extra, StringBuilder output, ref uint size);
+
+    [DllImport("user32.dll")]
+    public static extern bool AllowSetForegroundWindow(int processId);
 
     [DllImport("user32.dll")]
     public static extern bool SetForegroundWindow(nint window);
