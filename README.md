@@ -32,6 +32,10 @@ Ao abrir, o Telona procura uma versão nova no GitHub. Se houver, ele baixa, con
 pede permissão de administrador nessa hora. Sem internet, com "Agora não" ou com a permissão recusada, ele abre a versão
 atual e tenta de novo na próxima vez.
 
+Para abrir sem essa busca, desative as atualizações automáticas na ajuda (F1): LB / L1 no controle, F6 no teclado ou o botão
+com o mouse. O Telona passa a ir direto para a TV até você ativá-las de novo. "Buscar agora" (Y / Triângulo ou F5, também na
+ajuda) procura e instala uma versão nova na hora, com a busca automática ligada ou não.
+
 A versão 0.1.0 ainda não se atualiza sozinha: baixe o instalador novo e instale por cima. O login é mantido.
 
 ## Usar

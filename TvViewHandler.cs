@@ -106,6 +106,11 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
         if (_ready && !_showingOffline) Core?.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "media", name, value }));
     }
 
+    public void ShowToast(string text)
+    {
+        if (_ready) Core?.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "toast", text }));
+    }
+
     private static bool IsYouTube(string? uri) =>
         Uri.TryCreate(uri, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps &&
         (u.Host == "youtube.com" || u.Host.EndsWith(".youtube.com", StringComparison.Ordinal));
@@ -143,7 +148,9 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
                 case "fullscreen": VirtualView?.RequestFullscreen(); break;
                 case "share": await ShareAsync(sender, Text(msg, "video"), Text(msg, "list")); break;
                 case "media": VirtualView?.UpdateMedia(msg.GetProperty("state")); break;
-                case "links": SendLinksState(sender); break;
+                case "status": SendStatus(sender); break;
+                case "autoUpdate": Updater.AutoCheck = !Updater.AutoCheck; SendStatus(sender); break;
+                case "checkUpdate": VirtualView?.RequestUpdateCheck(); break;
                 case "defaultApp": Browser.OpenDefaultAppSettings(); break;
                 case "restoreBrowser": Browser.OpenRestoreSettings(); break;
                 case "retry": GoToTv(); break;
@@ -160,13 +167,15 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
     private static string? Text(JsonElement msg, string name) =>
         msg.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
-    /// <summary>Situação atual dos links, para o painel de ajuda; o usuário pode mudá-la no Windows a qualquer momento.</summary>
-    private static void SendLinksState(CoreWebView2 core)
+    /// <summary>Situação dos links e das atualizações, para o painel de ajuda; a dos links pode mudar no Windows a qualquer momento.</summary>
+    private static void SendStatus(CoreWebView2 core)
     {
         Browser.RememberDefault();
         core.PostWebMessageAsJson(JsonSerializer.Serialize(new
         {
-            type = "links", available = Browser.CanBeDefault, active = Browser.IsDefault, browser = Browser.FallbackName,
+            type = "status",
+            links = new { available = Browser.CanBeDefault, active = Browser.IsDefault, browser = Browser.FallbackName },
+            updates = new { available = Updater.IsInstalled, auto = Updater.AutoCheck, version = Updater.Current.ToString() },
         }));
     }
 

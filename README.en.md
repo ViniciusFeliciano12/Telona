@@ -25,7 +25,9 @@ your phone, a keyboard or a mouse. The app and installer are in Brazilian Portug
 Requires 64-bit Windows 10 (1809 or later) or 11. .NET is bundled, and the installer downloads WebView2 if it is missing.
 
 When it opens, Telona checks GitHub for a new version, verifies its SHA-256 and installs it; Windows asks for administrator
-permission. Version 0.1.0 cannot update itself: install the new version over it. Your sign-in is kept.
+permission. To skip this check, turn automatic updates off in help (F1) with LB / L1, F6 or the button; the same control turns
+them back on. "Buscar agora" (Y / Triangle or F5, also in help) checks for a new version right away, even with automatic updates
+off. Version 0.1.0 cannot update itself: install the new version over it. Your sign-in is kept.
 
 ## Controls
 

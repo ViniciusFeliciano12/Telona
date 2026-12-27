@@ -54,6 +54,8 @@
     if (panel && phase !== 'up') {
       if (phase === 'down' && (i === 1 || i === 9 || (i === 3 && panel === sharePanel))) closePanel();
       else if (phase === 'down' && i === 2 && panel !== sharePanel) send('exit');
+      else if (phase === 'down' && i === 3 && updatesReady()) send('checkUpdate');
+      else if (phase === 'down' && i === 4 && updatesReady()) send('autoUpdate');
       return;
     }
     if (b.key) {
@@ -85,7 +87,7 @@
     return n;
   };
   const FONT = 'font-family:"Segoe UI",sans-serif;color:#f1f1f1;';
-  let panel = null, sharePanel = null, linksBox = null, toastEl = null;
+  let panel = null, sharePanel = null, linksBox = null, updatesBox = null, toastEl = null;
 
   function toast(text) {
     if (!document.body) return;
@@ -96,7 +98,7 @@
     setTimeout(() => t.remove(), 3500);
   }
 
-  function closePanel() { panel?.remove(); panel = sharePanel = linksBox = null; }
+  function closePanel() { panel?.remove(); panel = sharePanel = linksBox = updatesBox = null; }
   const OVERLAY = FONT + 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.8);display:grid;place-content:center;font-size:1.8vh';
 
   function togglePanel() {
@@ -105,6 +107,7 @@
       el('span', 'width:18vh;flex:none;font-weight:600', k), el('span', 'color:#ccc', v));
     const title = (t) => el('div', 'font-size:3vh;font-weight:600;margin:0 0 1.5vh', t);
     linksBox = el('div', 'display:none');
+    updatesBox = el('div', 'display:none');
     panel = el('div', OVERLAY,
       el('div', 'background:#212121;border-radius:2vh;padding:4vh;display:flex;gap:4vh;max-width:92vw;box-sizing:border-box',
         el('div', '', title('Controle'),
@@ -125,32 +128,45 @@
             : 'A descoberta automática não pôde ser iniciada neste PC. Use o código da TV abaixo.'),
           el('p', 'color:#ccc;margin:0;line-height:1.5',
             'Se não aparecer: aqui, abra Configurações › Vincular com o código da TV; no celular, Transmitir › Vincular com o código da TV.'))),
-      linksBox,
+      linksBox, updatesBox,
       el('div', 'display:flex;gap:2vh;justify-content:center;margin-top:3vh',
         actButton('panel', 'Fechar (B / Esc)'), actButton('fullscreen', 'Tela cheia (View / F11)'),
         actButton('exit', 'Sair do Telona (X / F4)')));
     document.body?.append(panel);
-    send('links');
+    send('status');
+  }
+
+  function fillBox(box, title, text, ...buttons) {
+    // Sem mudança, não refazer: o clique que devolve o foco à janela perderia o botão no meio.
+    if (box.dataset.state === title + text) return;
+    box.dataset.state = title + text;
+    box.style.cssText = 'background:#212121;border-radius:2vh;padding:2vh 4vh;margin-top:1.5vh;display:flex;gap:2vh;align-items:center;max-width:92vw;box-sizing:border-box';
+    box.replaceChildren(
+      el('div', 'flex:1;width:0',
+        el('div', 'font-size:2.2vh;font-weight:600;margin-bottom:.6vh', title), el('div', 'color:#ccc;line-height:1.5', text)),
+      ...buttons);
   }
 
   // Links do YouTube no Telona: recurso opcional, que depende do app padrão escolhido no Windows.
   function showLinks({ available, active, browser }) {
     if (!linksBox || !(available || active)) return;
-    // Sem mudança, não refazer: o clique que devolve o foco à janela perderia o botão no meio.
-    const state = JSON.stringify([active, browser]);
-    if (linksBox.dataset.state === state) return;
-    linksBox.dataset.state = state;
-    linksBox.style.cssText = 'background:#212121;border-radius:2vh;padding:2.5vh 4vh;margin-top:2vh;display:flex;gap:4vh;align-items:center;max-width:92vw;box-sizing:border-box';
-    linksBox.replaceChildren(
-      el('div', 'flex:1;width:0',
-        el('div', 'font-size:2.2vh;font-weight:600;margin-bottom:.8vh', `Links do YouTube no Telona (experimental): ${active ? 'ativado' : 'desativado'}`),
-        el('div', 'color:#ccc;line-height:1.5', active
+    fillBox(linksBox, `Links do YouTube no Telona (experimental): ${active ? 'ativado' : 'desativado'}`,
+      active
           ? `O Windows entrega ao Telona todos os links. Os que não são de vídeos do YouTube são repassados ao ${browser}.`
-          : `Opcional. O Telona vira o app padrão de todos os links do Windows e repassa ao ${browser} os que não são de vídeos do YouTube.`)),
+          : `Opcional. O Telona vira o app padrão de todos os links do Windows e repassa ao ${browser} os que não são de vídeos do YouTube.`,
       active ? actButton('restoreBrowser', 'Restaurar navegador padrão') : actButton('defaultApp', 'Ativar nas Configurações do Windows'));
   }
+
+  function showUpdates({ available, auto, version }) {
+    if (!updatesBox || !available) return;
+    fillBox(updatesBox, `Atualizações automáticas: ${auto ? 'ativadas' : 'desativadas'}`,
+      `Versão ${version}. ` + (auto ? 'O Telona procura uma versão nova ao abrir.' : 'O Telona abre direto, sem procurar versão nova.'),
+      actButton('checkUpdate', 'Buscar agora (Y / F5)'), actButton('autoUpdate', `${auto ? 'Desativar' : 'Ativar'} (LB / F6)`));
+  }
+  const updatesReady = () => !!updatesBox?.dataset.state;
+
   // Ao voltar das Configurações do Windows com a ajuda aberta.
-  window.addEventListener('focus', (e) => { if (e.target === window && linksBox) send('links'); }, true);
+  window.addEventListener('focus', (e) => { if (e.target === window && linksBox) send('status'); }, true);
 
   // --- Compartilhar -------------------------------------------------------
   // O vídeo selecionado (a miniatura traz o identificador) ou, sem seleção, o que está aberto.
@@ -171,7 +187,8 @@
 
   webview.addEventListener('message', ({ data }) => {
     if (data?.type === 'media') { mediaCommand(data); return; }
-    if (data?.type === 'links') { showLinks(data); return; }
+    if (data?.type === 'status') { showLinks(data.links); showUpdates(data.updates); return; }
+    if (data?.type === 'toast') { toast(data.text); return; }
     if (data?.type !== 'share' || !document.body) return;
     closePanel();
     const size = data.qr.length;
@@ -254,6 +271,8 @@
     else if (panel) {
       if (e.key === 'Escape' || e.key === 'Backspace' || (panel === sharePanel && e.key.toLowerCase() === 'c' && !e.repeat)) closePanel();
       else if (e.key === 'F4' && panel !== sharePanel) send('exit');
+      else if (e.key === 'F5' && !e.repeat && updatesReady()) send('checkUpdate');
+      else if (e.key === 'F6' && !e.repeat && updatesReady()) send('autoUpdate');
     }
     // Na busca, letras e Backspace pertencem ao texto.
     else if (shortcut && !e.ctrlKey && !e.altKey && !e.metaKey && !typing()) shortcut(e);
@@ -298,7 +317,7 @@
     b.dataset.telonaAct = act;
     return b;
   };
-  const ACTIONS = { panel: togglePanel, close: closePanel, share, defaultApp: () => send('defaultApp'), restoreBrowser: () => send('restoreBrowser'), fullscreen: () => send('fullscreen'), back: () => tapKey('Escape'), exit: () => send('exit') };
+  const ACTIONS = { panel: togglePanel, close: closePanel, share, defaultApp: () => send('defaultApp'), restoreBrowser: () => send('restoreBrowser'), checkUpdate: () => send('checkUpdate'), autoUpdate: () => send('autoUpdate'), fullscreen: () => send('fullscreen'), back: () => tapKey('Escape'), exit: () => send('exit') };
 
   function showMouse() {
     if (!document.body) return;

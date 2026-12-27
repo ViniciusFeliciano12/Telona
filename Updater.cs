@@ -31,6 +31,24 @@ public sealed class Updater(string dataDir)
     public static bool IsInstalled { get; } =
         File.Exists(Path.Combine(InstallDir, "unins000.exe"));
 
+    // A existência do arquivo desliga a busca ao abrir.
+    private static readonly string AutoCheckOff = Path.Combine(AppPaths.Data, "sem-atualizacao");
+
+    /// <summary>Procurar versão nova ao abrir. Desligado, o app vai direto para a TV e só procura quando pedido.</summary>
+    public static bool AutoCheck
+    {
+        get => !File.Exists(AutoCheckOff);
+        set
+        {
+            try
+            {
+                if (value) File.Delete(AutoCheckOff);
+                else File.WriteAllText(AutoCheckOff, "");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
     private static Version Normalize(Version v) => new(v.Major, v.Minor, Math.Max(v.Build, 0));
 
     private static HttpClient CreateClient()
@@ -55,7 +73,7 @@ public sealed class Updater(string dataDir)
         var version = Normalize(parsed);
         if (version <= Current)
         {
-            if (Directory.Exists(_dir)) Directory.Delete(_dir, recursive: true); // instalador já usado
+            DeleteDownloads();
             return null;
         }
 
@@ -69,6 +87,13 @@ public sealed class Updater(string dataDir)
                 asset.GetProperty("size").GetInt64(), digest["sha256:".Length..]);
         }
         return null;
+    }
+
+    /// <summary>Apaga o instalador já usado, que de outro modo ficaria até a próxima busca.</summary>
+    public void DeleteDownloads()
+    {
+        try { if (Directory.Exists(_dir)) Directory.Delete(_dir, recursive: true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
     /// <summary>Baixa o instalador (ou reaproveita o já baixado) e confere o SHA-256.</summary>

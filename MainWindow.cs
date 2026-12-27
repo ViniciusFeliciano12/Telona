@@ -6,6 +6,7 @@ namespace Telona;
 public class MainWindow : Window
 {
     private bool _tvOpen;
+    private bool _checkingUpdate;
     private readonly DialServer _dial;
     private readonly TvView _tv;
     private readonly Updater _updater;
@@ -28,6 +29,7 @@ public class MainWindow : Window
         _tv = new TvView(_dial, Path.Combine(AppPaths.Data, "WebView2"));
         _tv.ExitRequested += () => Application.Current?.Quit();
         _tv.FullscreenRequested += () => SetFullscreen(!IsFullscreen);
+        _tv.UpdateCheckRequested += async () => await CheckUpdateNowAsync();
         _root.Add(_launcher);
         Page = new ContentPage { Content = _root, BackgroundColor = Colors.Black, Padding = 0 };
 
@@ -65,15 +67,58 @@ public class MainWindow : Window
     {
         // --atualizado: aberto pelo instalador. Não procurar de novo evita um ciclo se algo der errado.
         if (!Updater.IsInstalled || HasArg("--atualizado")) return false;
+        if (!Updater.AutoCheck) { _updater.DeleteDownloads(); return false; }
+        try
+        {
+            _launcher.SetBusy("Procurando atualizações…");
+            return await _updater.CheckAsync(CancellationToken.None) is { } release && await InstallAsync(release);
+        }
+        catch (Exception ex)
+        {
+            // Sem internet, GitHub fora do ar...: abrir a versão atual.
+            System.Diagnostics.Debug.WriteLine(ex);
+            return false;
+        }
+    }
 
+    /// <summary>Busca pedida na ajuda, com a TV aberta. Vale mesmo com a busca automática desligada.</summary>
+    private async Task CheckUpdateNowAsync()
+    {
+        if (_checkingUpdate || !Updater.IsInstalled || _root.Contains(_launcher)) return;
+        _checkingUpdate = true;
+        try
+        {
+            _tv.ShowToast("Procurando atualizações…");
+            if (await _updater.CheckAsync(CancellationToken.None) is not { } release)
+            {
+                _tv.ShowToast($"Nenhuma atualização disponível. Versão atual: {Updater.Current}");
+                return;
+            }
+
+            _tv.MediaCommand("pause", null);
+            _launcher.Opacity = 1;
+            _root.Add(_launcher);
+            if (await InstallAsync(release)) { Application.Current?.Quit(); return; }
+            _root.Remove(_launcher);
+            _tv.FocusTv();
+            _tv.ShowToast($"Atualização não instalada. O Telona continua na versão {Updater.Current}");
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(ex);
+            _tv.ShowToast("Não foi possível procurar atualizações. Verifique a internet e tente de novo");
+        }
+        finally { _checkingUpdate = false; }
+    }
+
+    /// <summary>Baixa e instala, mostrando o andamento na tela de abertura. True: o app precisa fechar.</summary>
+    private async Task<bool> InstallAsync(Updater.Release release)
+    {
         using var skip = new CancellationTokenSource();
         void OnSkip() => skip.Cancel();
         _launcher.SkipRequested += OnSkip;
         try
         {
-            _launcher.SetBusy("Procurando atualizações…");
-            if (await _updater.CheckAsync(skip.Token) is not { } release) return false;
-
             var status = $"Baixando a versão {release.Version}";
             _launcher.SetProgress(status, 0, release.Size);
             _launcher.ShowSkip(true);
@@ -89,11 +134,15 @@ public class MainWindow : Window
         }
         catch (Exception ex)
         {
-            // Sem internet, GitHub fora do ar, "Agora não"...: abrir a versão atual.
+            // Download interrompido, "Agora não"...: seguir na versão atual.
             System.Diagnostics.Debug.WriteLine(ex);
             WinUI.App.SetBlocksInstaller(true);
         }
-        finally { _launcher.SkipRequested -= OnSkip; }
+        finally
+        {
+            _launcher.SkipRequested -= OnSkip;
+            _launcher.ShowSkip(false);
+        }
         return false;
     }
 
