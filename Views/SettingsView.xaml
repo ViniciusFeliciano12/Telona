@@ -7,142 +7,220 @@
     x:DataType="local:SettingsViewModel"
     BackgroundColor="{StaticResource Scrim}"
     IsVisible="{Binding IsOpen}">
-    <!--  Bordas com toque em vez de botões: um botão tiraria o foco da página, que é quem lê o controle.  -->
     <Grid.GestureRecognizers>
         <TapGestureRecognizer
             Command="{Binding CloseCommand}" />
     </Grid.GestureRecognizers>
 
-    <Border
-        Style="{StaticResource Card}"
+    <Grid
+        x:Name="Panel"
         WidthRequest="860"
         HorizontalOptions="Center"
         VerticalOptions="Center">
-        <!--  Um clique no cartão não pode chegar ao fundo, que fecha a tela, nem ficar com o foco.  -->
-        <Border.GestureRecognizers>
-            <TapGestureRecognizer
-                Command="{Binding KeepFocusCommand}" />
-        </Border.GestureRecognizers>
+        <Border
+            Style="{StaticResource Card}">
+            <!--  Um clique no cartão não pode chegar ao fundo, que fecha a tela, nem ficar com o foco.  -->
+            <Border.GestureRecognizers>
+                <TapGestureRecognizer
+                    Command="{Binding KeepFocusCommand}" />
+            </Border.GestureRecognizers>
 
-        <VerticalStackLayout>
-            <Grid
-                ColumnDefinitions="*,Auto"
-                Margin="20,0,20,16">
-                <Label
-                    Text="{Binding Title}"
-                    Style="{StaticResource HeadingLabel}" />
-                <Label
-                    Grid.Column="1"
-                    Text="{Binding VersionText}"
-                    Style="{StaticResource DetailLabel}"
-                    VerticalOptions="Center" />
-            </Grid>
-
-            <VerticalStackLayout
-                BindableLayout.ItemsSource="{Binding Rows}">
-                <BindableLayout.ItemTemplate>
-                    <DataTemplate
-                        x:DataType="local:SettingRow">
-                        <Border
-                            Style="{StaticResource SettingRowBorder}">
-                            <Border.Triggers>
-                                <DataTrigger
-                                    TargetType="Border"
-                                    Binding="{Binding IsSelected}"
-                                    Value="True">
-                                    <Setter
-                                        Property="Stroke"
-                                        Value="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource Accent}}" />
-                                </DataTrigger>
-                            </Border.Triggers>
-                            <Grid
-                                ColumnDefinitions="*,Auto"
-                                ColumnSpacing="20">
-                                <VerticalStackLayout
-                                    VerticalOptions="Center"
-                                    Spacing="2">
-                                    <Label
-                                        Text="{Binding Title}"
-                                        Style="{StaticResource SettingLabel}" />
-                                    <Label
-                                        Text="{Binding Detail}"
-                                        Style="{StaticResource HintLabel}" />
-                                </VerticalStackLayout>
-                                <HorizontalStackLayout
-                                    Grid.Column="1"
-                                    Spacing="8"
-                                    VerticalOptions="Center"
-                                    BindableLayout.ItemsSource="{Binding Options}">
-                                    <BindableLayout.ItemTemplate>
-                                        <DataTemplate
-                                            x:DataType="local:SettingOption">
-                                            <Border
-                                                Style="{StaticResource Chip}">
-                                                <Border.GestureRecognizers>
-                                                    <TapGestureRecognizer
-                                                        Command="{Binding ChooseCommand}" />
-                                                </Border.GestureRecognizers>
-                                                <Border.Triggers>
-                                                    <DataTrigger
-                                                        TargetType="Border"
-                                                        Binding="{Binding IsChecked}"
-                                                        Value="True">
-                                                        <Setter
-                                                            Property="BackgroundColor"
-                                                            Value="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource Accent}}" />
-                                                    </DataTrigger>
-                                                    <DataTrigger
-                                                        TargetType="Border"
-                                                        Binding="{Binding IsEnabled}"
-                                                        Value="False">
-                                                        <Setter
-                                                            Property="Opacity"
-                                                            Value="0.4" />
-                                                    </DataTrigger>
-                                                </Border.Triggers>
-                                                <Label
-                                                    Text="{Binding Label}"
-                                                    Style="{StaticResource ChipLabel}">
-                                                    <Label.Triggers>
-                                                        <DataTrigger
-                                                            TargetType="Label"
-                                                            Binding="{Binding IsChecked}"
-                                                            Value="True">
-                                                            <Setter
-                                                                Property="TextColor"
-                                                                Value="{AppThemeBinding Light=White, Dark=Black}" />
-                                                        </DataTrigger>
-                                                    </Label.Triggers>
-                                                </Label>
-                                            </Border>
-                                        </DataTemplate>
-                                    </BindableLayout.ItemTemplate>
-                                </HorizontalStackLayout>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </BindableLayout.ItemTemplate>
-            </VerticalStackLayout>
-
-            <Grid
-                ColumnDefinitions="*,Auto"
-                Margin="20,14,20,0">
-                <Label
-                    Text="{Binding HintText}"
-                    Style="{StaticResource HintLabel}"
-                    VerticalOptions="Center" />
-                <Border
-                    Grid.Column="1"
-                    Style="{StaticResource Chip}">
-                    <Border.GestureRecognizers>
-                        <TapGestureRecognizer
-                            Command="{Binding CloseCommand}" />
-                    </Border.GestureRecognizers>
+            <VerticalStackLayout>
+                <Grid
+                    ColumnDefinitions="*,Auto"
+                    Margin="20,0,20,16">
                     <Label
-                        Text="{Binding CloseText}"
-                        Style="{StaticResource ChipLabel}" />
-                </Border>
-            </Grid>
-        </VerticalStackLayout>
-    </Border>
+                        Text="{local:Text Common_Settings}"
+                        Style="{StaticResource HeadingLabel}" />
+                    <Label
+                        Grid.Column="1"
+                        Text="{Binding VersionText}"
+                        Style="{StaticResource DetailLabel}"
+                        VerticalOptions="Center" />
+                </Grid>
+
+                <VerticalStackLayout
+                    x:Name="RowList">
+                    <local:SettingRow
+                        Title="{local:Text Settings_AutoUpdates}"
+                        Detail="{local:Text Settings_AutoUpdatesDetail}">
+                        <local:SettingRow.Triggers>
+                            <DataTrigger
+                                TargetType="local:SettingRow"
+                                Binding="{Binding IsInstalled}"
+                                Value="False">
+                                <Setter
+                                    Property="Detail"
+                                    Value="{local:Text Settings_AutoUpdatesDev}" />
+                            </DataTrigger>
+                        </local:SettingRow.Triggers>
+                        <local:OptionGroup
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            Value="{Binding AutoUpdates}">
+                            <local:SettingOption
+                                Text="{local:Text Settings_On}"
+                                Value="{x:Static local:OnOff.On}" />
+                            <local:SettingOption
+                                Text="{local:Text Settings_Off}"
+                                Value="{x:Static local:OnOff.Off}" />
+                        </local:OptionGroup>
+                    </local:SettingRow>
+
+                    <local:SettingRow
+                        Title="{local:Text Settings_UpdateNow}"
+                        Detail="{local:Text Settings_UpdateNowDetail}">
+                        <local:SettingRow.Triggers>
+                            <DataTrigger
+                                TargetType="local:SettingRow"
+                                Binding="{Binding IsInstalled}"
+                                Value="False">
+                                <Setter
+                                    Property="Detail"
+                                    Value="{local:Text Settings_OnlyInstalled}" />
+                            </DataTrigger>
+                        </local:SettingRow.Triggers>
+                        <local:OptionGroup>
+                            <local:SettingOption
+                                Text="{local:Text Settings_CheckUpdates}"
+                                Command="{Binding CheckUpdateCommand}"
+                                IsEnabled="{Binding IsInstalled}" />
+                        </local:OptionGroup>
+                    </local:SettingRow>
+
+                    <local:SettingRow
+                        Title="{local:Text Settings_LinksOff}"
+                        Detail="{Binding LinksDetail}">
+                        <local:SettingRow.Triggers>
+                            <DataTrigger
+                                TargetType="local:SettingRow"
+                                Binding="{Binding OpensLinks}"
+                                Value="True">
+                                <Setter
+                                    Property="Title"
+                                    Value="{local:Text Settings_LinksOn}" />
+                            </DataTrigger>
+                        </local:SettingRow.Triggers>
+                        <local:OptionGroup>
+                            <local:SettingOption
+                                Text="{local:Text Settings_LinksTurnOn}"
+                                Command="{Binding ChangeLinksCommand}"
+                                IsEnabled="{Binding CanChangeLinks}">
+                                <local:SettingOption.Triggers>
+                                    <DataTrigger
+                                        TargetType="local:SettingOption"
+                                        Binding="{Binding OpensLinks}"
+                                        Value="True">
+                                        <Setter
+                                            Property="Text"
+                                            Value="{local:Text Settings_LinksRestore}" />
+                                    </DataTrigger>
+                                </local:SettingOption.Triggers>
+                            </local:SettingOption>
+                        </local:OptionGroup>
+                    </local:SettingRow>
+
+                    <local:SettingRow
+                        Title="{local:Text Settings_Notifications}"
+                        Detail="{local:Text Settings_NotificationsDetail}">
+                        <local:OptionGroup
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            Value="{Binding NotificationsInFullscreen}">
+                            <local:SettingOption
+                                Text="{local:Text Settings_NotificationsAllowed}"
+                                Value="{x:Static local:OnOff.On}" />
+                            <local:SettingOption
+                                Text="{local:Text Settings_NotificationsMuted}"
+                                Value="{x:Static local:OnOff.Off}" />
+                        </local:OptionGroup>
+                    </local:SettingRow>
+
+                    <local:SettingRow
+                        Title="{local:Text Settings_Theme}"
+                        Detail="{local:Text Settings_ThemeDetail}">
+                        <local:OptionGroup
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            Value="{Binding Theme}">
+                            <local:SettingOption
+                                Text="{local:Text Settings_ThemeDark}"
+                                Value="{x:Static local:ThemeChoice.Dark}" />
+                            <local:SettingOption
+                                Text="{local:Text Settings_ThemeLight}"
+                                Value="{x:Static local:ThemeChoice.Light}" />
+                            <local:SettingOption
+                                Text="{local:Text Settings_SameAsWindows}"
+                                Value="{x:Static local:ThemeChoice.System}" />
+                        </local:OptionGroup>
+                    </local:SettingRow>
+
+                    <local:SettingRow
+                        x:Name="LanguageRow"
+                        Title="{local:Text Settings_Language}"
+                        Detail="{local:Text Settings_LanguageDetail}">
+                        <local:OptionGroup>
+                            <local:SettingOption
+                                x:Name="LanguageButton"
+                                x:DataType="local:OptionGroup"
+                                Text="{Binding CheckedText, Source={x:Reference LanguageOptions}, StringFormat='{0}  ▾'}" />
+                        </local:OptionGroup>
+                    </local:SettingRow>
+                </VerticalStackLayout>
+
+                <Grid
+                    ColumnDefinitions="*,Auto"
+                    Margin="20,14,20,0">
+                    <Label
+                        Text="{local:Text Settings_Hint}"
+                        Style="{StaticResource HintLabel}"
+                        VerticalOptions="Center" />
+                    <Border
+                        Grid.Column="1"
+                        Style="{StaticResource Chip}">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer
+                                Command="{Binding CloseCommand}" />
+                        </Border.GestureRecognizers>
+                        <Label
+                            Text="{local:Text Common_CloseKeys}"
+                            Style="{StaticResource ChipLabel}" />
+                    </Border>
+                </Grid>
+            </VerticalStackLayout>
+        </Border>
+
+        <!--  Menu de idiomas, por cima do cartão. A posição, junto do botão, é calculada ao abrir.  -->
+        <Grid
+            x:Name="LanguageMenu"
+            BackgroundColor="Transparent"
+            IsVisible="False">
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer
+                    Tapped="OnOutsideMenuTapped" />
+            </Grid.GestureRecognizers>
+            <Border
+                x:Name="LanguageMenuCard"
+                Style="{StaticResource MenuCard}">
+                <local:OptionGroup
+                    x:Name="LanguageOptions"
+                    Spacing="6"
+                    Value="{Binding Language}">
+                    <local:SettingOption
+                        Text="{local:Text Settings_SameAsWindows}"
+                        Value="{x:Static local:LanguageChoice.System}" />
+                    <!--  Cada idioma com o próprio nome, para ser reconhecido em qualquer outro.  -->
+                    <local:SettingOption
+                        Text="Português"
+                        Value="{x:Static local:LanguageChoice.Portuguese}" />
+                    <local:SettingOption
+                        Text="English"
+                        Value="{x:Static local:LanguageChoice.English}" />
+                    <local:SettingOption
+                        Text="Español"
+                        Value="{x:Static local:LanguageChoice.Spanish}" />
+                </local:OptionGroup>
+            </Border>
+        </Grid>
+    </Grid>
 </local:OverlayView>

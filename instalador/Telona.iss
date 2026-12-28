@@ -30,41 +30,55 @@ SolidCompression=yes
 LZMAUseSeparateProcess=yes
 LZMANumBlockThreads=4
 WizardStyle=modern
-; Segue o idioma do Windows, sem perguntar: portugues ou, nos demais, o primeiro da lista.
+; Segue o idioma do Windows, sem perguntar: portugues, espanhol ou, nos demais, o primeiro da lista.
 ShowLanguageDialog=no
 UsePreviousLanguage=no
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [CustomMessages]
 en.PhoneTask=Allow phone control (lets Telona through the firewall, for the local network only; Windows asks for administrator permission)
 ptbr.PhoneTask=Permitir o controle pelo celular (libera o Telona no firewall, só para a rede local; o Windows pede permissão de administrador)
+es.PhoneTask=Permitir el control desde el celular (permite Telona en el firewall, solo para la red local; Windows pide permiso de administrador)
 en.PhoneGroup=Phone:
 ptbr.PhoneGroup=Celular:
+es.PhoneGroup=Celular:
 en.LinksTask=Offer Telona as a default app for links, to open YouTube ones (you choose it later, in Windows)
 ptbr.LinksTask=Oferecer o Telona como app padrão de links, para abrir os do YouTube (a escolha é feita depois, no Windows)
+es.LinksTask=Ofrecer Telona como app predeterminada de enlaces, para abrir los de YouTube (la elección se hace después, en Windows)
 en.LinksGroup=Experimental:
 ptbr.LinksGroup=Experimental:
+es.LinksGroup=Experimental:
 en.LinkType=YouTube link
 ptbr.LinkType=Link do YouTube
+es.LinkType=Enlace de YouTube
 en.LinksDescription=Opens YouTube videos in Telona and other links in your browser.
 ptbr.LinksDescription=Abre os vídeos do YouTube no Telona e os outros links no navegador.
+es.LinksDescription=Abre los videos de YouTube en Telona y los demás enlaces en el navegador.
 en.AllowingPhone=Allowing phone control...
 ptbr.AllowingPhone=Liberando o controle pelo celular...
+es.AllowingPhone=Permitiendo el control desde el celular...
 en.RemoveOld=An earlier version of Telona is installed for all users. Remove that copy?%nYour sign-in is kept. Windows will ask for administrator permission just this once.
 ptbr.RemoveOld=Há uma versão anterior do Telona instalada para todos os usuários. Remover essa cópia?%nO login é mantido. O Windows pedirá permissão de administrador só desta vez.
+es.RemoveOld=Hay una versión anterior de Telona instalada para todos los usuarios. ¿Quitar esa copia?%nSe conserva el inicio de sesión. Windows pedirá permiso de administrador solo esta vez.
 en.OldNotRemoved=The earlier version was not removed. You can uninstall it in Settings > Apps.
 ptbr.OldNotRemoved=A versão anterior não foi removida. Você pode desinstalá-la em Configurações > Aplicativos.
+es.OldNotRemoved=No se quitó la versión anterior. Puedes desinstalarla en Configuración > Aplicaciones.
 en.NotClosed=Telona did not close in time. Close it and try again.
 ptbr.NotClosed=O Telona não fechou a tempo. Feche-o e tente de novo.
+es.NotClosed=Telona no se cerró a tiempo. Ciérralo y vuelve a intentarlo.
 en.InstallingWebView2=Installing Microsoft Edge WebView2...
 ptbr.InstallingWebView2=Instalando o Microsoft Edge WebView2...
+es.InstallingWebView2=Instalando Microsoft Edge WebView2...
 en.WebView2Failed=Microsoft Edge WebView2, which Telona needs, could not be installed.%nDownload it from https://developer.microsoft.com/microsoft-edge/webview2/
 ptbr.WebView2Failed=Não foi possível instalar o Microsoft Edge WebView2, necessário para o Telona.%nBaixe em https://developer.microsoft.com/microsoft-edge/webview2/
+es.WebView2Failed=No se pudo instalar Microsoft Edge WebView2, necesario para Telona.%nDescárgalo de https://developer.microsoft.com/microsoft-edge/webview2/
 en.DeleteData=Also delete Telona's sign-in and preferences?%nChoose No if you plan to reinstall.
 ptbr.DeleteData=Apagar também o login e as preferências do Telona?%nEscolha Não se pretende reinstalar.
+es.DeleteData=¿Eliminar también el inicio de sesión y las preferencias de Telona?%nElige No si piensas reinstalarlo.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"

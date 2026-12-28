@@ -12,7 +12,8 @@ internal sealed class AppWindow : IAppWindow
 
     public AppWindow()
     {
-        AppSettings.Changed += ApplyNotifications;
+        // Depois de a tela se redesenhar com a escolha: com esta thread ocupada, a barra de tarefas chegaria a aparecer.
+        AppSettings.Changed += async () => { await Task.Delay(100); ApplyNotifications(); };
         // Direto do Windows: o WinUI nem sempre avisa quando a janela ganha a frente depois de aberta.
         Native.OnForegroundChanged(ApplyNotifications);
     }
@@ -48,13 +49,14 @@ internal sealed class AppWindow : IAppWindow
         if (notify) Native.SetProp(handle, Native.NotFullscreenForShell, 1);
         else Native.RemoveProp(handle, Native.NotFullscreenForShell);
         Native.MarkFullscreen(handle, fullscreen && !notify);
-        if (!notify) { Native.LeaveTop(handle); return; }
-        // Repete porque o aviso acima traz a barra de tarefas para o topo, mas só um instante depois.
-        foreach (var wait in new[] { 0, 50, 200, 750 })
+        if (notify) Native.PutOnTop(handle); // só depois do aviso: antes, o Windows o ignora
+
+        // O Windows sobe ou desce a barra de tarefas um instante depois do aviso acima, e ela não pode aparecer nesse meio-tempo.
+        if (notify) await Task.Run(() => Native.StayAboveTaskbar(handle, TimeSpan.FromMilliseconds(300)));
+        else
         {
-            await Task.Delay(wait);
-            if (!_applied.Notify) return;
-            Native.PutOnTop(handle);
+            for (var i = 0; i < 50 && fullscreen && Native.GetForegroundWindow() == handle && Native.IsTaskbarOnTop(); i++) await Task.Delay(10);
+            if (_applied == (fullscreen, notify)) Native.LeaveTop(handle);
         }
     }
 

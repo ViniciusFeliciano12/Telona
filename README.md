@@ -3,8 +3,8 @@
 [English](README.en.md)
 
 Aplicativo de Windows que abre a interface de TV do YouTube (`youtube.com/tv`) em tela cheia e
-permite controlá-la com joystick, celular ou teclado. O app e o instalador seguem o idioma do Windows: português ou, nos
-demais, inglês. No app, dá para trocar o idioma nas [configurações](#configurações).
+permite controlá-la com joystick, celular ou teclado. O app e o instalador seguem o idioma do Windows: português,
+espanhol ou, nos demais, inglês. No app, dá para trocar o idioma nas [configurações](#configurações).
 
 ![Busca na interface de TV, aberta no Telona](docs/navegar.jpg)
 
@@ -81,11 +81,12 @@ fechar. As mudanças valem na hora.
 - **Atualizações:** ligar ou desligar a busca ao abrir, ou buscar agora. Só o Telona instalado se atualiza.
 - **Links do YouTube:** abrir no Telona os links clicados no Windows, ou voltar ao navegador. Veja
   [como funciona](#por-qualquer-link-clicado-no-windows-experimental).
-- **Notificações na tela cheia:** silenciadas (padrão), porque o Windows ativa o Não perturbe com um app em tela cheia, ou
-  permitidas, para continuarem aparecendo com o Telona em uso.
+- **Notificações na tela cheia:** silenciadas (padrão), porque o Windows ativa o Não perturbe com um app em tela cheia
+  (só com ele em uso no monitor principal), ou permitidas, para continuarem aparecendo com o Telona em uso.
 - **Tema:** noturno (padrão), claro ou igual ao Windows. Vale para as telas do Telona: abertura, configurações, ajuda,
   compartilhar e avisos. A interface de TV do YouTube não tem modo claro.
-- **Idioma:** igual ao Windows (padrão), português ou inglês. Vale para as telas do Telona, não para o YouTube.
+- **Idioma:** igual ao Windows (padrão), português, inglês ou espanhol. Vale para o Telona e para a interface do
+  YouTube, que recarrega ao fechar as configurações; um vídeo aberto volta de onde estava.
 
 ## Compartilhar
 
@@ -208,13 +209,14 @@ repassa as teclas ao `MainViewModel`, que as entrega à tela da frente.
 | Pasta | Conteúdo |
 |---|---|
 | Raiz | `App.xaml` (cores e estilos das telas), `MauiProgram` (montagem do app) e `MauiProgramExtensions` (registros na injeção de dependência) |
-| `Views` | `MainWindow` (janela), `MainPage`, `LauncherView` (abertura), `HelpView`, `SettingsView` e `OfflineView` (telas em XAML), `OverlayView` (base das telas por cima da TV) e `TvView` (controle que mostra a TV) |
-| `ViewModels` | `MainViewModel` (ordem de abertura e pedidos da TV), `LauncherViewModel` (estado da tela de abertura), `HelpViewModel` (ajuda), `SettingsViewModel` / `SettingRow` (configurações), `OfflineViewModel` (falta de conexão) e `OverlayViewModel` (base dos três últimos) |
+| `Views` | `MainWindow` (janela), `MainPage`, `LauncherView` (abertura), `HelpView`, `SettingsView` e `OfflineView` (telas em XAML), `SettingRow`, `OptionGroup` e `SettingOption` (linhas e opções das configurações), `TextExtension` (textos do app no XAML), `OverlayView` (base das telas por cima da TV) e `TvView` (controle que mostra a TV) |
+| `ViewModels` | `MainViewModel` (ordem de abertura e pedidos da TV), `LauncherViewModel` (estado da tela de abertura), `HelpViewModel` (ajuda), `SettingsViewModel` (configurações), `OfflineViewModel` (falta de conexão) e `OverlayViewModel` (base dos três últimos) |
 | `Handlers` | `TvViewHandler` (o `TvView` no Windows: WebView2 e navegação restrita ao YouTube), `PageMessages` (mensagens trocadas com a página) e `TvKeys` (envio de teclas) |
 | `Web` | `inject.js` (controle, mouse, atalhos, painel de compartilhar, avisos e estado do vídeo) |
+| `Resources/Strings` | Textos do app, um `.resx` por idioma: `Texts.resx` (inglês, usado também nos idiomas sem tradução), `Texts.pt.resx` e `Texts.es.resx`. A classe `Texts` é gerada na compilação; `PageTexts`, em `Handlers`, leva à página os que aparecem nela |
 | `Celular` | `DialServer` (descoberta e pareamento, DIAL), `Firewall` (regras criadas a pedido) e `PhoneControl` (liga o servidor e atende os pedidos do celular) |
 | `Links` | `Links` (leitura dos links do YouTube), `Browser` (repasse dos demais ao navegador) e `ShareCode` (link e QR code para compartilhar) |
-| `Sistema` | `Updater` e `UpdateFlow` (atualização pelo GitHub e suas etapas), `ITvPlayer` / `TvPlayer` (pedidos do app à TV), `IAppWindow` / `AppWindow` (tela cheia, notificações nela e vinda para a frente), `AppSettings` (tema, idioma e notificações escolhidos), `Lang` (textos em português e inglês), `MediaCard` / `AudioIdentity` (cartão de mídia e mixer do Windows), `AppPaths` (pasta de dados) e `Native` (funções do Windows) |
+| `Sistema` | `Updater` e `UpdateFlow` (atualização pelo GitHub e suas etapas), `ITvPlayer` / `TvPlayer` (pedidos do app à TV), `IAppWindow` / `AppWindow` (tela cheia, notificações nela e vinda para a frente), `AppSettings` (tema, idioma e notificações escolhidos), `Lang` (idioma dos textos), `MediaCard` / `AudioIdentity` (cartão de mídia e mixer do Windows), `AppPaths` (pasta de dados) e `Native` (funções do Windows) |
 | `Platforms/Windows` | Entrada do app, links recebidos e instância única |
 | `instalador`, `scripts` | Script do Inno Setup, geração do instalador e liberação do firewall |
 

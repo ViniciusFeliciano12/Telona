@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Common_Back" xml:space="preserve">
+    <value>Volver</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Cerrar</value>
+  </data>
+  <data name="Common_CloseKeys" xml:space="preserve">
+    <value>Cerrar (B / Esc)</value>
+  </data>
+  <data name="Common_Settings" xml:space="preserve">
+    <value>Configuración</value>
+  </data>
+  <data name="Error_WebView2" xml:space="preserve">
+    <value>No se pudo iniciar WebView2 (Microsoft Edge WebView2 Runtime).</value>
+  </data>
+  <data name="Help_AllowPhone" xml:space="preserve">
+    <value>Permitir celular (RB / F7)</value>
+  </data>
+  <data name="Help_ArrowKeys" xml:space="preserve">
+    <value>Flechas</value>
+  </data>
+  <data name="Help_Click" xml:space="preserve">
+    <value>Clic</value>
+  </data>
+  <data name="Help_Controller" xml:space="preserve">
+    <value>Control</value>
+  </data>
+  <data name="Help_FullScreen" xml:space="preserve">
+    <value>Pantalla completa / ventana</value>
+  </data>
+  <data name="Help_FullScreenKeys" xml:space="preserve">
+    <value>Pantalla completa (View / F11)</value>
+  </data>
+  <data name="Help_Keyboard" xml:space="preserve">
+    <value>Teclado</value>
+  </data>
+  <data name="Help_MoveAlongRow" xml:space="preserve">
+    <value>Recorrer la fila</value>
+  </data>
+  <data name="Help_MoveVertically" xml:space="preserve">
+    <value>Navegar en vertical</value>
+  </data>
+  <data name="Help_Mouse" xml:space="preserve">
+    <value>Mouse</value>
+  </data>
+  <data name="Help_Navigate" xml:space="preserve">
+    <value>Navegar</value>
+  </data>
+  <data name="Help_Phone" xml:space="preserve">
+    <value>Celular</value>
+  </data>
+  <data name="Help_PhoneBlocked" xml:space="preserve">
+    <value>Para que el celular encuentre esta PC, permite Telona en el firewall, solo para la red local. Windows pide permiso de administrador.</value>
+  </data>
+  <data name="Help_PhoneCode" xml:space="preserve">
+    <value>En cualquier red: en YouTube, abre Configuración › Vincular con código de TV; en el celular, Transmitir › Vincular con código de TV.</value>
+  </data>
+  <data name="Help_PhoneFailed" xml:space="preserve">
+    <value>La detección automática no pudo iniciarse en esta PC. Usa el código de TV que aparece abajo.</value>
+  </data>
+  <data name="Help_PhoneOn" xml:space="preserve">
+    <value>En la misma red, abre la app de YouTube, toca Transmitir y elige "{0}".</value>
+  </data>
+  <data name="Help_PlayPause" xml:space="preserve">
+    <value>Pausar / reproducir</value>
+  </data>
+  <data name="Help_QuitKeys" xml:space="preserve">
+    <value>Salir de Telona (X / F4)</value>
+  </data>
+  <data name="Help_RewindForward" xml:space="preserve">
+    <value>Retroceder · avanzar</value>
+  </data>
+  <data name="Help_RightClick" xml:space="preserve">
+    <value>Clic derecho</value>
+  </data>
+  <data name="Help_Select" xml:space="preserve">
+    <value>Seleccionar (mantener: opciones)</value>
+  </data>
+  <data name="Help_SettingsKeys" xml:space="preserve">
+    <value>Configuración (A / F2)</value>
+  </data>
+  <data name="Help_ShareVideo" xml:space="preserve">
+    <value>Compartir el video</value>
+  </data>
+  <data name="Help_ShiftWheel" xml:space="preserve">
+    <value>Shift + rueda</value>
+  </data>
+  <data name="Help_SpaceKey" xml:space="preserve">
+    <value>Espacio / K</value>
+  </data>
+  <data name="Help_Stick" xml:space="preserve">
+    <value>Cruceta / palanca</value>
+  </data>
+  <data name="Help_ThisHelp" xml:space="preserve">
+    <value>Esta ayuda</value>
+  </data>
+  <data name="Help_Volume" xml:space="preserve">
+    <value>Volumen</value>
+  </data>
+  <data name="Help_VolumeMute" xml:space="preserve">
+    <value>Volumen · silencio</value>
+  </data>
+  <data name="Help_Wheel" xml:space="preserve">
+    <value>Rueda</value>
+  </data>
+  <data name="Launcher_NotNow" xml:space="preserve">
+    <value>Ahora no</value>
+  </data>
+  <data name="Launcher_OpeningYouTube" xml:space="preserve">
+    <value>Abriendo YouTube…</value>
+  </data>
+  <data name="Launcher_Progress" xml:space="preserve">
+    <value>{0:P0}  ·  {1:F0} de {2:F0} MB</value>
+  </data>
+  <data name="Launcher_Version" xml:space="preserve">
+    <value>versión {0}</value>
+  </data>
+  <data name="Links_AppDescription" xml:space="preserve">
+    <value>Abre los videos de YouTube en Telona y los demás enlaces en el navegador.</value>
+  </data>
+  <data name="Links_TypeName" xml:space="preserve">
+    <value>Enlace de YouTube</value>
+  </data>
+  <data name="Offline_Retry" xml:space="preserve">
+    <value>Reintentar (A / Enter)</value>
+  </data>
+  <data name="Offline_Retrying" xml:space="preserve">
+    <value>Reintentando…</value>
+  </data>
+  <data name="Offline_Text" xml:space="preserve">
+    <value>Revisa la conexión a internet y vuelve a intentarlo.</value>
+  </data>
+  <data name="Offline_Title" xml:space="preserve">
+    <value>No se pudo abrir YouTube</value>
+  </data>
+  <data name="Page_ControllerConnected" xml:space="preserve">
+    <value>Control conectado · Start muestra la ayuda</value>
+  </data>
+  <data name="Page_ControllerDisconnected" xml:space="preserve">
+    <value>Control desconectado</value>
+  </data>
+  <data name="Page_FullScreen" xml:space="preserve">
+    <value>Pantalla completa</value>
+  </data>
+  <data name="Page_Help" xml:space="preserve">
+    <value>Ayuda</value>
+  </data>
+  <data name="Page_LinkCopied" xml:space="preserve">
+    <value>Enlace copiado. Para abrirlo en el celular, apunta la cámara al código.</value>
+  </data>
+  <data name="Page_LinkNotCopied" xml:space="preserve">
+    <value>No se pudo copiar el enlace. Apunta la cámara del celular al código.</value>
+  </data>
+  <data name="Page_Quit" xml:space="preserve">
+    <value>Salir</value>
+  </data>
+  <data name="Page_SelectToShare" xml:space="preserve">
+    <value>Selecciona o abre un video para compartir</value>
+  </data>
+  <data name="Page_Share" xml:space="preserve">
+    <value>Compartir</value>
+  </data>
+  <data name="Page_ShareVideo" xml:space="preserve">
+    <value>Compartir video</value>
+  </data>
+  <data name="Phone_NotAllowed" xml:space="preserve">
+    <value>No se permitió el celular en el firewall</value>
+  </data>
+  <data name="Phone_Ready" xml:space="preserve">
+    <value>Listo. En el celular, busca "{0}"</value>
+  </data>
+  <data name="Settings_AutoUpdates" xml:space="preserve">
+    <value>Actualizaciones automáticas</value>
+  </data>
+  <data name="Settings_AutoUpdatesDetail" xml:space="preserve">
+    <value>Buscar una versión nueva al abrir Telona</value>
+  </data>
+  <data name="Settings_AutoUpdatesDev" xml:space="preserve">
+    <value>Para el Telona instalado; esta copia de desarrollo no se actualiza</value>
+  </data>
+  <data name="Settings_CheckUpdates" xml:space="preserve">
+    <value>Buscar actualización</value>
+  </data>
+  <data name="Settings_Hint" xml:space="preserve">
+    <value>Flechas: elegir  ·  A / Enter: cambiar</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Idioma</value>
+  </data>
+  <data name="Settings_LanguageDetail" xml:space="preserve">
+    <value>Para Telona y YouTube, que se recarga al cerrar esta pantalla</value>
+  </data>
+  <data name="Settings_LinksOff" xml:space="preserve">
+    <value>Enlaces de YouTube (experimental): desactivado</value>
+  </data>
+  <data name="Settings_LinksOffDetail" xml:space="preserve">
+    <value>Opcional. Telona pasa a ser la app predeterminada de todos los enlaces y envía a {0} los que no son de videos de YouTube</value>
+  </data>
+  <data name="Settings_LinksOn" xml:space="preserve">
+    <value>Enlaces de YouTube (experimental): activado</value>
+  </data>
+  <data name="Settings_LinksOnDetail" xml:space="preserve">
+    <value>Windows entrega todos los enlaces a Telona, que envía a {0} los que no son de videos de YouTube</value>
+  </data>
+  <data name="Settings_LinksRestore" xml:space="preserve">
+    <value>Restaurar navegador</value>
+  </data>
+  <data name="Settings_LinksTurnOn" xml:space="preserve">
+    <value>Activar en Windows</value>
+  </data>
+  <data name="Settings_Notifications" xml:space="preserve">
+    <value>Notificaciones en pantalla completa</value>
+  </data>
+  <data name="Settings_NotificationsAllowed" xml:space="preserve">
+    <value>Permitidas</value>
+  </data>
+  <data name="Settings_NotificationsDetail" xml:space="preserve">
+    <value>Silenciadas: Windows activa No molestar solo con Telona en uso en el monitor principal</value>
+  </data>
+  <data name="Settings_NotificationsMuted" xml:space="preserve">
+    <value>Silenciadas</value>
+  </data>
+  <data name="Settings_Off" xml:space="preserve">
+    <value>Desactivadas</value>
+  </data>
+  <data name="Settings_On" xml:space="preserve">
+    <value>Activadas</value>
+  </data>
+  <data name="Settings_OnlyInstalled" xml:space="preserve">
+    <value>Disponible solo en el Telona instalado</value>
+  </data>
+  <data name="Settings_SameAsWindows" xml:space="preserve">
+    <value>Igual que Windows</value>
+  </data>
+  <data name="Settings_Theme" xml:space="preserve">
+    <value>Tema</value>
+  </data>
+  <data name="Settings_ThemeDark" xml:space="preserve">
+    <value>Oscuro</value>
+  </data>
+  <data name="Settings_ThemeDetail" xml:space="preserve">
+    <value>Para las pantallas de Telona; YouTube en la TV siempre es oscuro</value>
+  </data>
+  <data name="Settings_ThemeLight" xml:space="preserve">
+    <value>Claro</value>
+  </data>
+  <data name="Settings_UpdateNow" xml:space="preserve">
+    <value>Actualizar ahora</value>
+  </data>
+  <data name="Settings_UpdateNowDetail" xml:space="preserve">
+    <value>Si hay una versión nueva, se instala al momento</value>
+  </data>
+  <data name="Settings_Version" xml:space="preserve">
+    <value>Versión {0}</value>
+  </data>
+  <data name="Update_AskPermission" xml:space="preserve">
+    <value>Si Windows pide permiso, elige Sí.</value>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>Buscando actualizaciones…</value>
+  </data>
+  <data name="Update_Downloading" xml:space="preserve">
+    <value>Descargando la versión {0}</value>
+  </data>
+  <data name="Update_Failed" xml:space="preserve">
+    <value>No se pudieron buscar actualizaciones. Revisa la conexión a internet y vuelve a intentarlo</value>
+  </data>
+  <data name="Update_Installing" xml:space="preserve">
+    <value>Instalando la versión {0}</value>
+  </data>
+  <data name="Update_NoneAvailable" xml:space="preserve">
+    <value>No hay actualizaciones disponibles. Versión actual: {0}</value>
+  </data>
+  <data name="Update_NotInstalled" xml:space="preserve">
+    <value>La actualización no se instaló. Telona sigue en la versión {0}</value>
+  </data>
+  <data name="Update_Reopens" xml:space="preserve">
+    <value>Telona se vuelve a abrir solo.</value>
+  </data>
+</root>

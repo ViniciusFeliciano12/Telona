@@ -65,13 +65,49 @@ internal static class Native
 
     public static void PutOnTop(nint window) => SetWindowPos(window, -1, 0, 0, 0, 0, OnlyOrder);
 
+    [DllImport("user32.dll")]
+    private static extern nint GetWindow(nint window, uint relation);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "FindWindowExW")]
+    private static extern nint FindWindowEx(nint parent, nint after, string className, string? title);
+
+    /// <summary>A barra de tarefas do monitor principal e as dos outros monitores.</summary>
+    private static List<nint> Taskbars()
+    {
+        var found = new List<nint>();
+        foreach (var name in new[] { "Shell_TrayWnd", "Shell_SecondaryTrayWnd" })
+            for (var bar = FindWindowEx(0, 0, name, null); bar != 0; bar = FindWindowEx(0, bar, name, null)) found.Add(bar);
+        return found;
+    }
+
+    private static bool IsTopmost(nint window) => (GetWindowLong(window, -20) & 0x0008) != 0;
+
+    public static bool IsTaskbarOnTop() => Taskbars().Any(IsTopmost);
+
+    /// <summary>
+    /// Volta ao topo assim que uma barra de tarefas passar à frente, antes que ela chegue a ser desenhada.
+    /// Verifica sem pausa durante <paramref name="time"/>, ou até outra janela entrar em uso: não chamar na thread da interface.
+    /// </summary>
+    public static void StayAboveTaskbar(nint window, TimeSpan time)
+    {
+        const uint previous = 3; // a janela logo acima
+        var bars = Taskbars();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        while (watch.Elapsed < time && GetForegroundWindow() == window)
+        {
+            for (var above = GetWindow(window, previous); above != 0; above = GetWindow(above, previous))
+                if (bars.Contains(above)) { PutOnTop(window); break; }
+            Thread.Sleep(0);
+        }
+    }
+
     /// <summary>Sai do topo e fica atrás da janela em uso; só sair a deixaria na frente de todas as comuns.</summary>
     public static void LeaveTop(nint window)
     {
         SetWindowPos(window, -2, 0, 0, 0, 0, OnlyOrder);
         var current = GetForegroundWindow();
-        var isTopmost = (GetWindowLong(current, -20) & 0x0008) != 0; // estas já ficam na frente
-        if (current != 0 && current != window && !isTopmost) SetWindowPos(window, current, 0, 0, 0, 0, OnlyOrder);
+        // As que estão no topo já ficam na frente.
+        if (current != 0 && current != window && !IsTopmost(current)) SetWindowPos(window, current, 0, 0, 0, 0, OnlyOrder);
     }
 
     /// <summary>Diz ao Windows se a janela está em tela cheia. Vale na hora, sem esperar que ela mude de tamanho.</summary>

@@ -36,6 +36,7 @@ internal static class Program
     private static void Run()
     {
         if (!App.ClaimSingleInstance()) return;
+        Lang.Apply();
         Browser.RememberDefault();
 
         WinRT.ComWrappersSupport.InitializeComWrappers();

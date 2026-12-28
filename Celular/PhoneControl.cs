@@ -38,7 +38,6 @@ public sealed class PhoneControl
     {
         if (_dial.IsRunning) return;
         if (await Firewall.AllowAsync()) _dial.Start();
-        _player.ShowToast(_dial.IsRunning ? Lang.T("Pronto. No celular, procure por", "Done. On your phone, look for") + $" \"{_dial.FriendlyName}\""
-            : Lang.T("O celular não foi liberado no firewall", "Phone access was not allowed through the firewall"));
+        _player.ShowToast(_dial.IsRunning ? Lang.Format(Texts.Phone_Ready, _dial.FriendlyName) : Texts.Phone_NotAllowed);
     }
 }

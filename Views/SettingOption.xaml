@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--  Borda com toque em vez de botão: um botão tiraria o foco da página, que é quem lê o controle.  -->
+<Border
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:local="clr-namespace:Telona"
+    x:Class="Telona.SettingOption"
+    x:Name="Self"
+    Style="{StaticResource Chip}"
+    Stroke="Transparent">
+    <Border.GestureRecognizers>
+        <TapGestureRecognizer
+            Tapped="OnTapped" />
+    </Border.GestureRecognizers>
+    <Border.Triggers>
+        <Trigger
+            TargetType="local:SettingOption"
+            Property="IsChecked"
+            Value="True">
+            <Setter
+                Property="BackgroundColor"
+                Value="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource Accent}}" />
+        </Trigger>
+        <Trigger
+            TargetType="local:SettingOption"
+            Property="IsHighlighted"
+            Value="True">
+            <Setter
+                Property="Stroke"
+                Value="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimary}}" />
+            <Setter
+                Property="StrokeThickness"
+                Value="2" />
+        </Trigger>
+        <Trigger
+            TargetType="local:SettingOption"
+            Property="IsEnabled"
+            Value="False">
+            <Setter
+                Property="Opacity"
+                Value="0.4" />
+        </Trigger>
+    </Border.Triggers>
+    <Label
+        x:DataType="local:SettingOption"
+        Text="{Binding Text, Source={x:Reference Self}}"
+        Style="{StaticResource ChipLabel}">
+        <Label.Triggers>
+            <DataTrigger
+                TargetType="Label"
+                Binding="{Binding IsChecked, Source={x:Reference Self}}"
+                Value="True">
+                <Setter
+                    Property="TextColor"
+                    Value="{AppThemeBinding Light=White, Dark=Black}" />
+            </DataTrigger>
+        </Label.Triggers>
+    </Label>
+</Border>

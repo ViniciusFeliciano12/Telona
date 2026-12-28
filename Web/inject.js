@@ -1,7 +1,7 @@
 (() => {
   if (window.top !== window || !window.chrome?.webview) return;
   const config = "__CONFIG__";
-  const tr = (pt, en) => (config.portuguese ? pt : en);
+  const tr = (name) => config.texts[name]; // de PageTexts.cs, no idioma do app
   const webview = window.chrome.webview;
   const send = (type, extra) => webview.postMessage({ type, ...extra });
 
@@ -13,7 +13,7 @@
   for (const ev of ['gamepadconnected', 'gamepaddisconnected'])
     window.addEventListener(ev, (e) => {
       e.stopImmediatePropagation();
-      toast(ev === 'gamepadconnected' ? tr('Controle conectado · Start mostra a ajuda', 'Controller connected · Start opens help') : tr('Controle desconectado', 'Controller disconnected'));
+      toast(tr(ev === 'gamepadconnected' ? 'controllerConnected' : 'controllerDisconnected'));
     }, true);
 
   const DEADZONE = 0.5, REPEAT_DELAY = 420, REPEAT_EVERY = 110;
@@ -121,14 +121,14 @@
   function share() {
     const target = shareTarget();
     if (target) send('share', target);
-    else toast(tr('Selecione ou abra um vídeo para compartilhar', 'Select or open a video to share'));
+    else toast(tr('selectToShare'));
   }
 
   webview.addEventListener('message', ({ data }) => {
     if (data?.type === 'media') { mediaCommand(data); return; }
     if (data?.type === 'open') { openLink(data.query); return; }
     if (data?.type === 'overlayOpen') { overlayOpen = data.open; if (overlayOpen) closePanel(); return; }
-    if (data?.type === 'appearance') { Object.assign(config, { portuguese: data.portuguese, light: data.light }); applyAppearance(); return; }
+    if (data?.type === 'appearance') { Object.assign(config, { texts: data.texts, light: data.light }); applyAppearance(); return; }
     if (data?.type === 'toast') { toast(data.text); return; }
     if (data?.type !== 'share' || !document.body) return;
     closePanel();
@@ -142,12 +142,11 @@
     }));
     panel = el('div', OVERLAY,
       el('div', 'background:var(--telona-card);border-radius:2vh;padding:4vh 6vh;display:grid;justify-items:center;gap:2vh',
-        el('div', 'font-size:3vh;font-weight:600', tr('Compartilhar vídeo', 'Share video')),
+        el('div', 'font-size:3vh;font-weight:600', tr('shareVideo')),
         canvas,
         el('div', 'font-size:2.4vh;user-select:text', data.url),
-        el('div', 'color:var(--telona-soft)', data.copied ? tr('Link copiado. Para enviar pelo celular, aponte a câmera para o código.', 'Link copied. To open it on your phone, point the camera at the code.')
-          : tr('Não foi possível copiar o link. Aponte a câmera do celular para o código.', 'The link could not be copied. Point your phone camera at the code.')),
-        actButton('close', tr('Fechar (B / Esc)', 'Close (B / Esc)'))));
+        el('div', 'color:var(--telona-soft)', data.copied ? tr('linkCopied') : tr('linkNotCopied')),
+        actButton('close', tr('closeKeys'))));
     document.body.append(panel);
   });
 
@@ -236,13 +235,21 @@
     '+': () => send('volumeUp'), '=': () => send('volumeUp'), '-': () => send('volumeDown'),
   };
 
+  // O YouTube age ao soltar o Enter: o soltar de uma tecla que barramos também não pode chegar a ele.
+  const swallowed = new Set();
+  const swallow = (e) => { swallowed.add(e.code); e.preventDefault(); e.stopImmediatePropagation(); };
+  window.addEventListener('keyup', (e) => {
+    if (!swallowed.delete(e.code)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+
   window.addEventListener('keydown', (e) => {
     hideMouse();
     if (overlayOpen) {
       if (e.key === 'F11') { if (!e.repeat) send('fullscreen'); }
       else if (!e.repeat || e.key.startsWith('Arrow')) overlayKey({ Backspace: 'Escape', ' ': 'Enter' }[e.key] || e.key);
-      e.preventDefault();
-      e.stopImmediatePropagation();
+      swallow(e);
       return;
     }
     const shortcut = SHORTCUTS[e.key.toLowerCase()];
@@ -252,9 +259,8 @@
     else if (panel) { if (!e.repeat && /^(Escape|Backspace|c)$/i.test(e.key)) closePanel(); }
     // Na busca, letras e Backspace pertencem ao texto.
     else if (shortcut && !e.ctrlKey && !e.altKey && !e.metaKey && !typing()) shortcut(e);
-    else return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
+    else { swallowed.delete(e.code); return; }
+    swallow(e);
   }, true);
 
   // --- Mouse ----------------------------------------------------------------
@@ -312,7 +318,7 @@
     document.documentElement.classList.remove('telona-idle');
     if (!bar?.isConnected) {
       bar = el('div', 'position:fixed;top:2vh;right:2vh;z-index:2147483645;display:flex;gap:1vh',
-        actButton('back', tr('Voltar', 'Back')), actButton('share', tr('Compartilhar', 'Share')), actButton('help', tr('Ajuda', 'Help')), actButton('settings', tr('Configurações', 'Settings')), actButton('fullscreen', tr('Tela cheia', 'Full screen')), actButton('exit', tr('Sair', 'Quit')));
+        actButton('back', tr('back')), actButton('share', tr('share')), actButton('help', tr('help')), actButton('settings', tr('settings')), actButton('fullscreen', tr('fullScreen')), actButton('exit', tr('quit')));
       bar.id = 'telona-bar';
       document.body.append(bar);
     }

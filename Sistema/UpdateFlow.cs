@@ -16,7 +16,7 @@ public sealed class UpdateFlow(Updater updater, LauncherViewModel launcher, ITvP
         if (!Updater.AutoCheck) { updater.DeleteDownloads(); return false; }
         try
         {
-            launcher.ShowBusy(Lang.T("Procurando atualizações…", "Checking for updates…"));
+            launcher.ShowBusy(Texts.Update_Checking);
             return await updater.CheckAsync(CancellationToken.None) is { } release && await InstallAsync(release);
         }
         catch (Exception ex)
@@ -33,10 +33,10 @@ public sealed class UpdateFlow(Updater updater, LauncherViewModel launcher, ITvP
         if (!Updater.IsInstalled || launcher.IsOpen) return false;
         try
         {
-            player.ShowToast(Lang.T("Procurando atualizações…", "Checking for updates…"));
+            player.ShowToast(Texts.Update_Checking);
             if (await updater.CheckAsync(CancellationToken.None) is not { } release)
             {
-                player.ShowToast(Lang.T("Nenhuma atualização disponível. Versão atual:", "No updates available. Current version:") + $" {Updater.Current}");
+                player.ShowToast(Lang.Format(Texts.Update_NoneAvailable, Updater.Current));
                 return false;
             }
 
@@ -45,13 +45,12 @@ public sealed class UpdateFlow(Updater updater, LauncherViewModel launcher, ITvP
             if (await InstallAsync(release)) return true;
             launcher.IsOpen = false;
             player.FocusTv();
-            player.ShowToast(Lang.T("Atualização não instalada. O Telona continua na versão", "Update not installed. Telona is still on version") + $" {Updater.Current}");
+            player.ShowToast(Lang.Format(Texts.Update_NotInstalled, Updater.Current));
         }
         catch (Exception ex)
         {
             Debug.WriteLine(ex);
-            player.ShowToast(Lang.T("Não foi possível procurar atualizações. Verifique a internet e tente de novo",
-                "Could not check for updates. Check your internet connection and try again"));
+            player.ShowToast(Texts.Update_Failed);
         }
         return false;
     }
@@ -62,10 +61,10 @@ public sealed class UpdateFlow(Updater updater, LauncherViewModel launcher, ITvP
         {
             var installer = await DownloadAsync(release);
 
-            var status = Lang.T("Instalando a versão", "Installing version") + $" {release.Version}";
-            var reopens = Lang.T("O Telona reabre sozinho.", "Telona reopens by itself.");
+            var status = Lang.Format(Texts.Update_Installing, release.Version);
+            var reopens = Texts.Update_Reopens;
             launcher.ShowBusy(status, Updater.IsPerUserInstall ? reopens
-                : Lang.T("Se o Windows pedir permissão, escolha Sim.", "If Windows asks for permission, choose Yes.") + " " + reopens);
+                : Texts.Update_AskPermission + " " + reopens);
             WinUI.App.SetBlocksInstaller(false);
             if (await updater.InstallAsync(installer, release,
                     percent => launcher.ShowProgress(status, percent / 100.0, $"{percent}%  ·  {reopens}"))) return true;
@@ -81,7 +80,7 @@ public sealed class UpdateFlow(Updater updater, LauncherViewModel launcher, ITvP
 
     private async Task<string> DownloadAsync(Updater.Release release)
     {
-        var status = Lang.T("Baixando a versão", "Downloading version") + $" {release.Version}";
+        var status = Lang.Format(Texts.Update_Downloading, release.Version);
         launcher.ShowDownload(status, 0, release.Size);
         var skip = launcher.AllowSkip();
         try

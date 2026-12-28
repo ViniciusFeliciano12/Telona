@@ -45,7 +45,7 @@ internal sealed class PageMessages(CoreWebView2 core, TvView tv, MediaCard media
 
     public void SendOverlayOpen(bool open) => Send(new { type = "overlayOpen", open });
 
-    public void SendAppearance(bool portuguese, bool light) => Send(new { type = "appearance", portuguese, light });
+    public void SendAppearance(bool light) => Send(new { type = "appearance", texts = PageTexts.Current, light });
 
     /// <summary>Botão do cartão de mídia do Windows; quem executa é a página.</summary>
     public void SendMedia(string name, double? value) => Send(new { type = "media", name, value });

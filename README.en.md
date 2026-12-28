@@ -4,7 +4,7 @@
 
 A Windows app that opens YouTube's TV interface (`youtube.com/tv`) in full screen and lets you control it with a gamepad,
 your phone, a keyboard or a mouse. The app and the installer follow the Windows
-language: Portuguese if Windows is in Portuguese, English otherwise. You can change the app's language in [settings](#settings).
+language: Portuguese or Spanish if Windows is in one of them, English otherwise. You can change the app's language in [settings](#settings).
 
 ![Searching in the TV interface, open in Telona](docs/en/navegar.jpg)
 
@@ -68,11 +68,12 @@ Changes apply right away.
 - **Updates:** turn the check at startup on or off, or check now. Only the installed Telona updates itself.
 - **YouTube links:** open links clicked in Windows in Telona, or go back to your browser. See
   [how it works](#opening-youtube-links-in-telona).
-- **Notifications in full screen:** muted (default), because Windows turns on Do not disturb while an app is in full screen, or
-  allowed, so they keep showing while you use Telona.
+- **Notifications in full screen:** muted (default), because Windows turns on Do not disturb while an app is in full screen
+  (only when it is in use on the main monitor), or allowed, so they keep showing while you use Telona.
 - **Theme:** dark (default), light or same as Windows. It applies to Telona's own screens: splash, settings, help, sharing and
   messages. YouTube's TV interface has no light mode.
-- **Language:** same as Windows (default), Portuguese or English. It applies to Telona's own screens, not to YouTube.
+- **Language:** same as Windows (default), Portuguese, English or Spanish. It applies to Telona and to
+  YouTube's interface, which reloads when you close settings; an open video resumes where it was.
 
 ## Phone
 
@@ -167,13 +168,14 @@ keys on to `MainViewModel`, which hands them to the view in front.
 | Folder | Contents |
 |---|---|
 | Root | `App.xaml` (view colors and styles), `MauiProgram` (app setup) and `MauiProgramExtensions` (dependency injection registrations) |
-| `Views` | `MainWindow` (window), `MainPage`, `LauncherView` (splash), `HelpView`, `SettingsView` and `OfflineView` (XAML views), `OverlayView` (base for the views shown over the TV) and `TvView` (the control that shows the TV) |
-| `ViewModels` | `MainViewModel` (startup order and requests from the TV), `LauncherViewModel` (splash screen state), `HelpViewModel` (help), `SettingsViewModel` / `SettingRow` (settings), `OfflineViewModel` (no connection) and `OverlayViewModel` (base for those last three) |
+| `Views` | `MainWindow` (window), `MainPage`, `LauncherView` (splash), `HelpView`, `SettingsView` and `OfflineView` (XAML views), `SettingRow`, `OptionGroup` and `SettingOption` (settings rows and options), `TextExtension` (the app's text in XAML), `OverlayView` (base for the views shown over the TV) and `TvView` (the control that shows the TV) |
+| `ViewModels` | `MainViewModel` (startup order and requests from the TV), `LauncherViewModel` (splash screen state), `HelpViewModel` (help), `SettingsViewModel` (settings), `OfflineViewModel` (no connection) and `OverlayViewModel` (base for those last three) |
 | `Handlers` | `TvViewHandler` (`TvView` on Windows: WebView2 and navigation restricted to YouTube), `PageMessages` (messages exchanged with the page) and `TvKeys` (sending keys) |
 | `Web` | `inject.js` (gamepad, mouse, shortcuts, share panel, notices and video state) |
+| `Resources/Strings` | The app's text, one `.resx` per language: `Texts.resx` (English, also used for languages without a translation), `Texts.pt.resx` and `Texts.es.resx`. The `Texts` class is generated at build time; `PageTexts`, in `Handlers`, hands the page the text it shows |
 | `Celular` (phone) | `DialServer` (discovery and pairing, DIAL), `Firewall` (rules created on request) and `PhoneControl` (starts the server and handles requests from the phone) |
 | `Links` | `Links` (parsing YouTube links), `Browser` (passing other links to the browser) and `ShareCode` (link and QR code for sharing) |
-| `Sistema` (system) | `Updater` and `UpdateFlow` (updating from GitHub and its steps), `ITvPlayer` / `TvPlayer` (requests from the app to the TV), `IAppWindow` / `AppWindow` (full screen, notifications in it and bringing the window to the front), `AppSettings` (chosen theme, language and notifications), `Lang` (Portuguese and English text), `MediaCard` / `AudioIdentity` (Windows media card and volume mixer), `AppPaths` (data folder) and `Native` (Windows functions) |
+| `Sistema` (system) | `Updater` and `UpdateFlow` (updating from GitHub and its steps), `ITvPlayer` / `TvPlayer` (requests from the app to the TV), `IAppWindow` / `AppWindow` (full screen, notifications in it and bringing the window to the front), `AppSettings` (chosen theme, language and notifications), `Lang` (language of the text), `MediaCard` / `AudioIdentity` (Windows media card and volume mixer), `AppPaths` (data folder) and `Native` (Windows functions) |
 | `Platforms/Windows` | App entry point, incoming links and single instance |
 | `instalador` (installer), `scripts` | Inno Setup script, installer build and firewall rules |
 

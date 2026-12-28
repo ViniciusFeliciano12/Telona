@@ -5,6 +5,7 @@
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <OutputType>WinExe</OutputType>
     <RootNamespace>Telona</RootNamespace>
+    <NeutralLanguage>en</NeutralLanguage>
     <UseMaui>true</UseMaui>
     <SingleProject>true</SingleProject>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -21,8 +22,8 @@
 
     <ApplicationTitle>Telona</ApplicationTitle>
     <ApplicationId>br.telona.app</ApplicationId>
-    <ApplicationDisplayVersion>0.4.1</ApplicationDisplayVersion>
-    <ApplicationVersion>9</ApplicationVersion>
+    <ApplicationDisplayVersion>0.5.0</ApplicationDisplayVersion>
+    <ApplicationVersion>10</ApplicationVersion>
     <Version>$(ApplicationDisplayVersion)</Version>
     <!-- Onde o app procura versões novas; pode ser trocado na compilação para testar a atualização. -->
     <UpdateFeed Condition="'$(UpdateFeed)' == ''">https://api.github.com/repos/ViniciusFeliciano12/Telona/releases/latest</UpdateFeed>
@@ -32,8 +33,19 @@
     <MauiImage Include="Resources\Images\*.svg" BaseSize="456,456" />
     <AssemblyMetadata Include="UpdateFeed" Value="$(UpdateFeed)" />
     <EmbeddedResource Include="Web\inject.js" LogicalName="inject.js" />
+    <!-- Textos do app, um arquivo por idioma. A classe Texts, com uma propriedade por texto, sai do Texts.resx. -->
+    <EmbeddedResource Update="Resources\Strings\*.resx" LogicalName="Telona.%(Filename).resources" />
+    <EmbeddedResource Update="Resources\Strings\Texts.resx" StronglyTypedLanguage="CSharp" StronglyTypedNamespace="Telona" StronglyTypedClassName="Texts"
+      StronglyTypedFileName="$(IntermediateOutputPath)Texts.Designer.cs" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <PackageReference Include="QRCoder" Version="1.10.0" />
   </ItemGroup>
+  <!-- O XAML do WinUI pré-compila o código antes de os recursos serem processados; a classe Texts precisa existir já ali. -->
+  <Target Name="GenerateTexts" BeforeTargets="XamlPreCompile;CoreCompile" DependsOnTargets="PrepareResourceNames;ResolveAssemblyReferences;CoreResGen">
+    <ItemGroup>
+      <Compile Remove="$(IntermediateOutputPath)Texts.Designer.cs" />
+      <Compile Include="$(IntermediateOutputPath)Texts.Designer.cs" />
+    </ItemGroup>
+  </Target>
 </Project>

@@ -31,7 +31,7 @@ public partial class MainViewModel(
             overlay.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.IsOpen)) Player.SetOverlayOpen(_overlays.Any(o => o.IsOpen)); };
         if (await updates.RunAtStartupAsync()) { window.Quit(); return; }
 
-        Launcher.ShowBusy(Lang.T("Abrindo o YouTube…", "Opening YouTube…"));
+        Launcher.ShowBusy(Texts.Launcher_OpeningYouTube);
         phone.StartIfAllowed();
         IsTvActive = true;
         OpenPendingLink();

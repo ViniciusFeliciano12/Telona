@@ -36,8 +36,8 @@ public partial class LauncherViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(SkipCommand))]
     public partial bool CanSkip { get; private set; }
 
-    public string SkipText => Lang.T("Agora não", "Not now");
-    public string VersionText => Lang.T("versão", "version") + $" {Updater.Current}";
+    public string SkipText => Texts.Launcher_NotNow;
+    public string VersionText => Lang.Format(Texts.Launcher_Version, Updater.Current);
 
     [RelayCommand(CanExecute = nameof(CanSkip))]
     private void Skip() => _skip?.Cancel();
@@ -71,6 +71,6 @@ public partial class LauncherViewModel : ObservableObject
     {
         const double mb = 1024 * 1024;
         var fraction = Math.Clamp((double)done / total, 0, 1);
-        ShowProgress(status, fraction, $"{fraction:P0}  ·  {done / mb:F0} {Lang.T("de", "of")} {total / mb:F0} MB");
+        ShowProgress(status, fraction, Lang.Format(Texts.Launcher_Progress, fraction, done / mb, total / mb));
     }
 }

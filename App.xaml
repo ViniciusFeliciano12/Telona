@@ -93,6 +93,13 @@
             <Setter Property="Padding" Value="20,28" />
             <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource Surface}}" />
         </Style>
+        <Style x:Key="MenuCard" TargetType="Border" BasedOn="{StaticResource Card}">
+            <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMuted}}" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="Padding" Value="10" />
+            <Setter Property="HorizontalOptions" Value="End" />
+            <Setter Property="VerticalOptions" Value="End" />
+        </Style>
         <Style x:Key="SettingRowBorder" TargetType="Border">
             <Setter Property="Stroke" Value="Transparent" />
             <Setter Property="StrokeThickness" Value="2" />

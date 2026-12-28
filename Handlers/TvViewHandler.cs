@@ -46,6 +46,8 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommand
     private string? _link; // último link pedido
     private bool _linkWaiting; // ainda não entregue à página
 
+    private string? _language; // o do YouTube na página aberta
+
     private CoreWebView2? Core => PlatformView?.CoreWebView2;
 
     protected override WebView2 CreatePlatformView() => new() { DefaultBackgroundColor = Microsoft.UI.Colors.Black };
@@ -60,8 +62,7 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommand
         catch (Exception ex)
         {
             if (VirtualView?.Window?.Page is { } page)
-                await page.DisplayAlertAsync("Telona", Lang.T("Não foi possível iniciar o WebView2 (Microsoft Edge WebView2 Runtime).",
-                    "WebView2 (Microsoft Edge WebView2 Runtime) could not start.") + "\n\n" + ex.Message, Lang.T("Fechar", "Close"));
+                await page.DisplayAlertAsync("Telona", Texts.Error_WebView2 + "\n\n" + ex.Message, Texts.Common_Close);
             VirtualView?.ExitCommand?.Execute(null);
         }
     }
@@ -127,17 +128,17 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommand
     {
         var old = _scriptId;
         _scriptId = await core.AddScriptToExecuteOnDocumentCreatedAsync(Resource("inject.js")
-            .Replace("\"__CONFIG__\"", JsonSerializer.Serialize(new { portuguese = Lang.Portuguese, light = IsLight })));
+            .Replace("\"__CONFIG__\"", JsonSerializer.Serialize(new { texts = PageTexts.Current, light = IsLight })));
         if (old is not null) core.RemoveScriptToExecuteOnDocumentCreated(old);
     }
 
-    /// <summary>Muda o tema e o idioma da página aberta, sem recarregar o YouTube, e das próximas.</summary>
+    /// <summary>Muda o tema e o idioma do que é do Telona na página aberta e nas próximas.</summary>
     private async void ApplySettings()
     {
         if (_messages is not { } messages || Core is not { } core) return;
         try
         {
-            messages.SendAppearance(Lang.Portuguese, IsLight);
+            messages.SendAppearance(IsLight);
             await AddScriptAsync(core);
         }
         catch (System.Runtime.InteropServices.COMException) { } // o app está fechando
@@ -147,6 +148,28 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommand
     {
         _overlayOpen = open;
         _messages?.SendOverlayOpen(open);
+        if (!open && _pageLoaded && _language != Lang.YouTubeCode) ReloadInNewLanguage();
+    }
+
+    /// <summary>
+    /// O YouTube só troca de idioma ao recarregar. Por isso espera as configurações fecharem, e o vídeo aberto volta de onde estava.
+    /// </summary>
+    private async void ReloadInNewLanguage()
+    {
+        if (Core is not { } core) return;
+        try
+        {
+            if (new Uri(core.Source).Fragment is var page && page.StartsWith("#/watch?", StringComparison.Ordinal))
+            {
+                var time = await core.ExecuteScriptAsync("Math.floor(document.querySelector('.html5-video-player')?.getCurrentTime?.() || 0)");
+                var parts = page["#/watch?".Length..].Split('&').Where(p => p.StartsWith("v=") || p.StartsWith("list="));
+                _link = string.Join('&', parts.Append("t=" + time));
+                _pageLoaded = false; // o link é para a página nova
+                _linkWaiting = true;
+            }
+            GoToTv();
+        }
+        catch (System.Runtime.InteropServices.COMException) { } // o app está fechando
     }
 
     private void FocusTv() => PlatformView?.Focus(FocusState.Programmatic);
@@ -155,6 +178,8 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommand
     {
         if (_messages is null || Core is null) { _pendingQuery = query; return; }
         var url = $"{TvUrl}?additionalDataUrl={Uri.EscapeDataString(DialServer.DialDataUrl)}";
+        _language = Lang.YouTubeCode;
+        if (_language is not null) url += "&hl=" + _language;
         if (!string.IsNullOrEmpty(query)) url += "&" + query;
         Core.Navigate(url);
     }

@@ -5,7 +5,7 @@ namespace Telona;
 
 public enum ThemeChoice { Dark, Light, System }
 
-public enum LanguageChoice { System, Portuguese, English }
+public enum LanguageChoice { System, Portuguese, English, Spanish }
 
 /// <summary>Escolhas do usuário, guardadas na pasta de dados. A busca automática por atualização fica no <see cref="Updater"/>.</summary>
 public static class AppSettings
@@ -37,6 +37,7 @@ public static class AppSettings
     {
         if (data == _data) return;
         _data = data;
+        Lang.Apply();
         try { System.IO.File.WriteAllText(File, JsonSerializer.Serialize(data, Json)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { } // vale até o app fechar
         Changed?.Invoke();

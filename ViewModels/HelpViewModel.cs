@@ -14,63 +14,59 @@ public partial class HelpViewModel(ITvPlayer player, SettingsViewModel settings,
 {
     public HelpSection[] Sections =>
     [
-        new(Lang.T("Controle", "Controller"),
+        new(Texts.Help_Controller,
         [
-            new(Lang.T("Direcional / analógico", "D-pad / left stick"), Lang.T("Navegar", "Navigate")),
-            new("A", Lang.T("Selecionar (segure: opções)", "Select (hold: options)")),
-            new("B", Lang.T("Voltar", "Back")),
-            new("X", Lang.T("Pausar / reproduzir", "Play / pause")),
-            new("LB · RB", Lang.T("Retroceder · avançar", "Rewind · fast-forward")),
-            new("LT · RT", "Volume"),
-            new("Y", Lang.T("Compartilhar o vídeo", "Share the video")),
-            new("View", Lang.T("Tela cheia / janela", "Full screen / window")),
-            new("Start", Lang.T("Esta ajuda", "This help")),
+            new(Texts.Help_Stick, Texts.Help_Navigate),
+            new("A", Texts.Help_Select),
+            new("B", Texts.Common_Back),
+            new("X", Texts.Help_PlayPause),
+            new("LB · RB", Texts.Help_RewindForward),
+            new("LT · RT", Texts.Help_Volume),
+            new("Y", Texts.Help_ShareVideo),
+            new("View", Texts.Help_FullScreen),
+            new("Start", Texts.Help_ThisHelp),
         ]),
-        new(Lang.T("Teclado", "Keyboard"),
+        new(Texts.Help_Keyboard,
         [
-            new(Lang.T("Setas", "Arrow keys"), Lang.T("Navegar", "Navigate")),
-            new("Enter", Lang.T("Selecionar (segure: opções)", "Select (hold: options)")),
-            new("Esc / Backspace", Lang.T("Voltar", "Back")),
-            new(Lang.T("Espaço / K", "Space / K"), Lang.T("Pausar / reproduzir", "Play / pause")),
-            new("+ · − · M", Lang.T("Volume · mudo", "Volume · mute")),
-            new("C", Lang.T("Compartilhar o vídeo", "Share the video")),
-            new("F / F11", Lang.T("Tela cheia / janela", "Full screen / window")),
-            new("F1", Lang.T("Esta ajuda", "This help")),
-            new("F2", Lang.T("Configurações", "Settings")),
+            new(Texts.Help_ArrowKeys, Texts.Help_Navigate),
+            new("Enter", Texts.Help_Select),
+            new("Esc / Backspace", Texts.Common_Back),
+            new(Texts.Help_SpaceKey, Texts.Help_PlayPause),
+            new("+ · − · M", Texts.Help_VolumeMute),
+            new("C", Texts.Help_ShareVideo),
+            new("F / F11", Texts.Help_FullScreen),
+            new("F1", Texts.Help_ThisHelp),
+            new("F2", Texts.Common_Settings),
         ]),
-        new("Mouse",
+        new(Texts.Help_Mouse,
         [
-            new(Lang.T("Clique", "Click"), Lang.T("Selecionar (segure: opções)", "Select (hold: options)")),
-            new(Lang.T("Botão direito", "Right-click"), Lang.T("Voltar", "Back")),
-            new(Lang.T("Roda", "Wheel"), Lang.T("Navegar na vertical", "Move up and down")),
-            new(Lang.T("Shift + roda", "Shift + wheel"), Lang.T("Percorrer a fileira", "Move along the row")),
+            new(Texts.Help_Click, Texts.Help_Select),
+            new(Texts.Help_RightClick, Texts.Common_Back),
+            new(Texts.Help_Wheel, Texts.Help_MoveVertically),
+            new(Texts.Help_ShiftWheel, Texts.Help_MoveAlongRow),
         ]),
     ];
 
     public HelpAction[] Actions =>
     [
-        new(Lang.T("Fechar (B / Esc)", "Close (B / Esc)"), CloseCommand),
-        new(Lang.T("Configurações (A / F2)", "Settings (A / F2)"), OpenSettingsCommand),
-        new(Lang.T("Tela cheia (View / F11)", "Full screen (View / F11)"), ToggleFullscreenCommand),
-        new(Lang.T("Sair do Telona (X / F4)", "Quit Telona (X / F4)"), ExitCommand),
+        new(Texts.Common_CloseKeys, CloseCommand),
+        new(Texts.Help_SettingsKeys, OpenSettingsCommand),
+        new(Texts.Help_FullScreenKeys, ToggleFullscreenCommand),
+        new(Texts.Help_QuitKeys, ExitCommand),
     ];
 
-    public string PhoneTitle => Lang.T("Celular", "Phone");
+    public string PhoneTitle => Texts.Help_Phone;
 
     public string PhoneText => phone.State switch
     {
-        PhoneState.On => Lang.T($"Na mesma rede, abra o app do YouTube, toque em Transmitir e escolha \"{phone.DeviceName}\".",
-            $"On the same network, open the YouTube app, tap Cast and choose \"{phone.DeviceName}\"."),
-        PhoneState.Failed => Lang.T("A descoberta automática não pôde ser iniciada neste PC. Use o código da TV abaixo.",
-            "Automatic discovery could not start on this PC. Use the TV code below."),
-        _ => Lang.T("Para o celular encontrar este PC, libere o Telona no firewall, só para a rede local. O Windows pede permissão de administrador.",
-            "To let your phone find this PC, allow Telona through the firewall, for the local network only. Windows asks for administrator permission."),
+        PhoneState.On => Lang.Format(Texts.Help_PhoneOn, phone.DeviceName),
+        PhoneState.Failed => Texts.Help_PhoneFailed,
+        _ => Texts.Help_PhoneBlocked,
     };
 
     public bool IsPhoneBlocked => phone.State == PhoneState.Blocked;
-    public string AllowPhoneText => Lang.T("Liberar celular (RB / F7)", "Allow phone (RB / F7)");
-    public string PhoneCodeText => Lang.T("Sem depender da rede: no YouTube, abra Configurações › Vincular com o código da TV; no celular, Transmitir › Vincular com o código da TV.",
-        "On any network: in YouTube, open Settings › Link with TV code; on your phone, Cast › Link with TV code.");
+    public string AllowPhoneText => Texts.Help_AllowPhone;
+    public string PhoneCodeText => Texts.Help_PhoneCode;
 
     public override void PressKey(string key)
     {

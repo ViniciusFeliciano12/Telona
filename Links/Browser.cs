@@ -72,14 +72,13 @@ public static class Browser
         const string link = @"Software\Classes\" + ProgId, capabilities = @"Software\Telona\Capabilities";
         try
         {
-            Set(link, null, Lang.T("Link do YouTube", "YouTube link"));
+            Set(link, null, Texts.Links_TypeName);
             Set(link, "URL Protocol", "");
             Set(link + @"\Application", "ApplicationName", "Telona");
             Set(link + @"\DefaultIcon", null, exe + ",0");
             Set(link + @"\shell\open\command", null, $"\"{exe}\" \"%1\"");
             Set(capabilities, "ApplicationName", "Telona");
-            Set(capabilities, "ApplicationDescription", Lang.T("Abre os vídeos do YouTube no Telona e os outros links no navegador.",
-                "Opens YouTube videos in Telona and other links in your browser."));
+            Set(capabilities, "ApplicationDescription", Texts.Links_AppDescription);
             Set(capabilities + @"\URLAssociations", "http", ProgId);
             Set(capabilities + @"\URLAssociations", "https", ProgId);
             Set(@"Software\RegisteredApplications", "Telona", capabilities); // por último: só então o Windows o oferece
