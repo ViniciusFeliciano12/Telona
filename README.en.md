@@ -99,10 +99,9 @@ The first two ways do not change any default app.
   Telona has to become the default app for **all** HTTP/HTTPS links. It opens YouTube videos and passes everything else,
   unchanged, to your previous browser; it does not store those links or send them anywhere. Links clicked inside a browser
   stay there.
-  1. In the installer, check the "Experimental" option.
-  2. In Telona, open help (F1), check which browser will receive the other links and click
-     "Turn on in Windows Settings".
-  3. In Windows Settings, choose Telona for HTTP and HTTPS.
+  1. In Telona, open help (F1), check which browser will receive the other links and click
+     "Turn on in Windows Settings". You do not need to have checked the option in the installer.
+  2. In Windows Settings, choose Telona for HTTP and HTTPS.
 
   To undo it, open help (F1), click "Restore default browser" and confirm in Windows Settings, which does not let an app make
   this change by itself. Do this before uninstalling Telona.

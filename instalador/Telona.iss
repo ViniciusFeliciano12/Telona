@@ -340,11 +340,28 @@ begin
     end;
 end;
 
+{ O registro de app de links pode ter sido feito pela ajuda do Telona, e nao por este instalador. }
+procedure RemoveLinksRegistration;
+var
+  Command: String;
+begin
+  if not RegQueryStringValue(HKCU, 'Software\Classes\{#App}.Link\shell\open\command', '', Command) or
+    (Pos(Lowercase(ExpandConstant('{app}\')), Lowercase(Command)) = 0) then Exit;
+  RegDeleteValue(HKCU, 'Software\RegisteredApplications', '{#App}');
+  RegDeleteKeyIncludingSubkeys(HKCU, 'Software\{#App}\Capabilities');
+  RegDeleteKeyIfEmpty(HKCU, 'Software\{#App}');
+  RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\{#App}.Link');
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Data: String;
 begin
-  if CurUninstallStep = usUninstall then RemoveFirewallRules;
+  if CurUninstallStep = usUninstall then
+  begin
+    RemoveFirewallRules;
+    RemoveLinksRegistration;
+  end;
   if CurUninstallStep <> usPostUninstall then Exit;
   Data := ExpandConstant('{localappdata}\Telona');
   if DirExists(Data) and (SuppressibleMsgBox(CustomMessage('DeleteData'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES) then

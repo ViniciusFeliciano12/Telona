@@ -12,8 +12,8 @@ public static class Browser
     private const string Forwarded = "TELONA_ENCAMINHADO";
     private static readonly string SavedFile = Path.Combine(AppPaths.Data, "navegador");
 
-    /// <summary>O instalador registrou o Telona como opção de app padrão para links.</summary>
-    public static bool CanBeDefault => RegisteredFor(Registry.LocalMachine) || RegisteredFor(Registry.CurrentUser);
+    /// <summary>O Telona já é uma opção de app padrão para links ou pode ser registrado agora; a cópia de desenvolvimento, não.</summary>
+    public static bool CanBeDefault => Updater.IsInstalled || RegisteredFor(Registry.LocalMachine) || RegisteredFor(Registry.CurrentUser);
 
     /// <summary>O usuário escolheu o Telona para HTTP ou HTTPS.</summary>
     public static bool IsDefault => DefaultProgId("https") == ProgId || DefaultProgId("http") == ProgId;
@@ -48,8 +48,44 @@ public static class Browser
     /// <summary>Abre a tela do Windows em que se escolhe o app padrão; por segurança, só o usuário pode trocá-lo.</summary>
     public static void OpenDefaultAppSettings()
     {
-        var scope = RegisteredFor(Registry.LocalMachine) ? "Machine" : "User";
+        var scope = "Machine";
+        if (!RegisteredFor(Registry.LocalMachine))
+        {
+            scope = "User";
+            if (Updater.IsInstalled) Register(Registry.CurrentUser, Environment.ProcessPath!);
+        }
         Process.Start(new ProcessStartInfo($"ms-settings:defaultapps?registeredApp{scope}=Telona") { UseShellExecute = true })?.Dispose();
+    }
+
+    /// <summary>
+    /// Oferece o Telona ao Windows como app de links, só para este usuário, para quem não marcou a opção no instalador.
+    /// São as mesmas chaves de Telona.iss, que também as remove ao desinstalar.
+    /// </summary>
+    internal static void Register(RegistryKey root, string exe)
+    {
+        void Set(string path, string? name, string value)
+        {
+            using var key = root.CreateSubKey(path);
+            key.SetValue(name, value);
+        }
+
+        const string link = @"Software\Classes\" + ProgId, capabilities = @"Software\Telona\Capabilities";
+        try
+        {
+            Set(link, null, Lang.T("Link do YouTube", "YouTube link"));
+            Set(link, "URL Protocol", "");
+            Set(link + @"\Application", "ApplicationName", "Telona");
+            Set(link + @"\DefaultIcon", null, exe + ",0");
+            Set(link + @"\shell\open\command", null, $"\"{exe}\" \"%1\"");
+            Set(capabilities, "ApplicationName", "Telona");
+            Set(capabilities, "ApplicationDescription", Lang.T("Abre os vídeos do YouTube no Telona e os outros links no navegador.",
+                "Opens YouTube videos in Telona and other links in your browser."));
+            Set(capabilities + @"\URLAssociations", "http", ProgId);
+            Set(capabilities + @"\URLAssociations", "https", ProgId);
+            Set(@"Software\RegisteredApplications", "Telona", capabilities); // por último: só então o Windows o oferece
+            Native.SHChangeNotify(Native.AssociationsChanged, 0, 0, 0);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
     }
 
     /// <summary>

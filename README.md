@@ -101,9 +101,9 @@ Vem desativado. O Windows não permite escolher um app só para os links do YouT
 de **todos** os links: ele abre os do YouTube e repassa os demais ao navegador que era o padrão. Se esse navegador
 não existir mais, usa outro que esteja instalado.
 
-1. No instalador, marque a opção "Oferecer o Telona como app padrão de links". Se já instalou sem ela, execute o instalador de novo.
-2. No Telona, abra a ajuda (F1), confira qual navegador receberá os outros links e clique em "Ativar nas Configurações do Windows".
-3. Na tela do Windows, escolha o Telona para HTTP e HTTPS.
+1. No Telona, abra a ajuda (F1), confira qual navegador receberá os outros links e clique em "Ativar nas Configurações do Windows".
+   Não é preciso ter marcado a opção no instalador.
+2. Na tela do Windows, escolha o Telona para HTTP e HTTPS.
 
 Os outros links seguem para o navegador sem alteração; o Telona não os guarda nem envia a lugar nenhum.
 

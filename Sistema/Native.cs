@@ -17,6 +17,11 @@ internal static class Native
     [DllImport("shlwapi.dll", CharSet = CharSet.Unicode, EntryPoint = "AssocQueryStringW")]
     public static extern int AssocQueryString(uint flags, int kind, string association, string? extra, StringBuilder output, ref uint size);
 
+    public const int AssociationsChanged = 0x08000000;
+
+    [DllImport("shell32.dll")]
+    public static extern void SHChangeNotify(int change, uint flags, nint item1, nint item2);
+
     [DllImport("user32.dll")]
     public static extern bool AllowSetForegroundWindow(int processId);
 
