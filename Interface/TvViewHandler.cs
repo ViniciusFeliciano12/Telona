@@ -23,6 +23,10 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
     private bool _showingOffline;
     private string? _pendingQuery; // pedido do celular que chegou antes de o navegador estar pronto
 
+    private bool _pageLoaded;
+    private string? _link; // último link pedido
+    private bool _linkWaiting; // ainda não entregue à página
+
     private CoreWebView2? Core => PlatformView?.CoreWebView2;
 
     protected override WebView2 CreatePlatformView() => new() { DefaultBackgroundColor = Microsoft.UI.Colors.Black };
@@ -34,7 +38,8 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
         catch (Exception ex)
         {
             if (VirtualView?.Window?.Page is { } page)
-                await page.DisplayAlertAsync("Telona", "Não foi possível iniciar o WebView2 (Microsoft Edge WebView2 Runtime).\n\n" + ex.Message, "Fechar");
+                await page.DisplayAlertAsync("Telona", Lang.T("Não foi possível iniciar o WebView2 (Microsoft Edge WebView2 Runtime).",
+                    "WebView2 (Microsoft Edge WebView2 Runtime) could not start.") + "\n\n" + ex.Message, Lang.T("Fechar", "Close"));
             VirtualView?.RequestExit();
         }
     }
@@ -83,7 +88,7 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
         core.WebResourceRequested += OnDialData;
 
         await core.AddScriptToExecuteOnDocumentCreatedAsync(Resource("inject.js")
-            .Replace("\"__CONFIG__\"", JsonSerializer.Serialize(new { deviceName = dial.FriendlyName })));
+            .Replace("\"__CONFIG__\"", JsonSerializer.Serialize(new { deviceName = dial.FriendlyName, portuguese = Lang.Portuguese })));
 
         _ready = true;
         GoToTv(_pendingQuery);
@@ -98,6 +103,24 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
         var url = $"{TvUrl}?additionalDataUrl={Uri.EscapeDataString(DialServer.DialDataUrl)}";
         if (!string.IsNullOrEmpty(query)) url += "&" + query;
         Core.Navigate(url);
+    }
+
+    /// <summary>
+    /// Abre um link dentro da página já carregada (inject.js). Com o vídeo no endereço, o YouTube recomeçaria
+    /// e perguntaria de novo quem está assistindo.
+    /// </summary>
+    public void OpenLink(string query)
+    {
+        _link = query;
+        _linkWaiting = true;
+        SendLink();
+    }
+
+    private void SendLink()
+    {
+        if (!_linkWaiting || !_pageLoaded || _showingOffline || Core is not { } core) return;
+        _linkWaiting = false;
+        core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "open", query = _link }));
     }
 
     /// <summary>Botão do cartão de mídia do Windows; quem executa é a página (inject.js).</summary>
@@ -120,14 +143,25 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
         // O app é exclusivo do YouTube: qualquer outro destino é bloqueado.
         if (IsYouTube(e.Uri)) _showingOffline = false;
         else if (!_showingOffline) e.Cancel = true;
+        if (!e.Cancel) _pageLoaded = false;
     }
 
     private void OnNavigationCompleted(CoreWebView2 sender, CoreWebView2NavigationCompletedEventArgs e)
     {
-        if (e.IsSuccess) VirtualView?.NotifyPageLoaded();
+        if (e.IsSuccess)
+        {
+            _pageLoaded = true;
+            VirtualView?.NotifyPageLoaded();
+            SendLink();
+        }
         if (e.IsSuccess || _showingOffline || e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled) return;
         _showingOffline = true;
-        sender.NavigateToString(Resource("offline.html"));
+        sender.NavigateToString(Resource("offline.html")
+            .Replace("__LANG__", Lang.T("pt-BR", "en"))
+            .Replace("__TITLE__", Lang.T("Sem conexão", "No connection"))
+            .Replace("__HEADING__", Lang.T("Não foi possível abrir o YouTube", "YouTube could not be opened"))
+            .Replace("__TEXT__", Lang.T("Verifique a internet e tente de novo.", "Check your internet connection and try again."))
+            .Replace("__RETRY__", Lang.T("Tentar de novo (A / Enter)", "Try again (A / Enter)")));
     }
 
     private async void OnWebMessage(CoreWebView2 sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -152,6 +186,7 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
                 case "allowPhone": VirtualView?.RequestPhone(); break;
                 case "autoUpdate": Updater.AutoCheck = !Updater.AutoCheck; SendStatus(); break;
                 case "checkUpdate": VirtualView?.RequestUpdateCheck(); break;
+                case "openFailed": GoToTv(_link); break;
                 case "defaultApp": Browser.OpenDefaultAppSettings(); break;
                 case "restoreBrowser": Browser.OpenRestoreSettings(); break;
                 case "retry": GoToTv(); break;

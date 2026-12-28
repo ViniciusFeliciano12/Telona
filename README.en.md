@@ -3,13 +3,14 @@
 [Português](README.md)
 
 A Windows app that opens YouTube's TV interface (`youtube.com/tv`) in full screen and lets you control it with a gamepad,
-your phone, a keyboard or a mouse. The app and installer are in Brazilian Portuguese only for now.
+your phone, a keyboard or a mouse. The app and the installer follow the Windows
+language: Portuguese if Windows is in Portuguese, English otherwise.
 
-![Searching in the TV interface, open in Telona](docs/navegar.jpg)
+![Searching in the TV interface, open in Telona](docs/en/navegar.jpg)
 
 | Share: point your camera to watch the video on your phone | Help, with all the controls |
 |---|---|
-| ![QR code that opens the video on a phone](docs/compartilhar.jpg) | ![Telona help panel](docs/ajuda.jpg) |
+| ![QR code that opens the video on a phone](docs/en/compartilhar.jpg) | ![Telona help panel](docs/en/ajuda.jpg) |
 
 > **Notice:** this is a free, independent project, not affiliated with, sponsored by or endorsed by YouTube or Google.
 > YouTube is a trademark of Google LLC, mentioned here only to describe what the app opens.
@@ -35,7 +36,7 @@ Requires 64-bit Windows 10 (1809 or later) or 11. .NET is bundled, and the insta
 
 When it opens, Telona checks GitHub for a new version, verifies its SHA-256 and installs it in the background,
 showing the progress on its own splash screen, then reopens. To skip this check, turn automatic updates off in help (F1) with LB / L1, F6 or the button; the same control turns
-them back on. "Buscar agora" (Y / Triangle or F5, also in help) checks for a new version right away, even with automatic updates
+them back on. "Check now" (Y / Triangle or F5, also in help) checks for a new version right away, even with automatic updates
 off. Version 0.1.0 cannot update itself: install the new version over it. Your sign-in is kept.
 
 ## Controls
@@ -62,12 +63,12 @@ Sign in as you would on a TV, with the QR code or the code on screen. To open in
    Cast > Link with TV code. This does not depend on the local network or the firewall.
 
 The automatic mode needs a firewall rule, for Telona and the local network only. If you did not check the option in the installer,
-open help (F1) and choose "Liberar celular" (RB / R1, F7 or click). Windows asks for administrator permission once. Without the
+open help (F1) and choose "Allow phone" (RB / R1, F7 or click). Windows asks for administrator permission once. Without the
 rule, Telona does not open the ports at all.
 
 ### Ports and firewall
 
-The installer (with the phone option checked), the "Liberar celular" button in help and `liberar-firewall.ps1` create only these
+The installer (with the phone option checked), the "Allow phone" button in help and `scripts/liberar-firewall.ps1` create only these
 two inbound rules:
 
 | Rule | Port | Purpose |
@@ -100,10 +101,10 @@ The first two ways do not change any default app.
   stay there.
   1. In the installer, check the "Experimental" option.
   2. In Telona, open help (F1), check which browser will receive the other links and click
-     "Ativar nas Configurações do Windows".
+     "Turn on in Windows Settings".
   3. In Windows Settings, choose Telona for HTTP and HTTPS.
 
-  To undo it, open help (F1), click "Restaurar navegador padrão" and confirm in Windows Settings, which does not let an app make
+  To undo it, open help (F1), click "Restore default browser" and confirm in Windows Settings, which does not let an app make
   this change by itself. Do this before uninstalling Telona.
 
 ## Development

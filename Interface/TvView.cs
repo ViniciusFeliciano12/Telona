@@ -16,6 +16,7 @@ public class TvView(DialServer dial, string profileDir) : View
     public event Action<JsonElement>? MediaChanged;
 
     public void GoToTv(string? query = null) => (Handler as TvViewHandler)?.GoToTv(query);
+    public void OpenLink(string query) => (Handler as TvViewHandler)?.OpenLink(query);
     public void RefreshStatus() => (Handler as TvViewHandler)?.SendStatus();
     public void ShowToast(string text) => (Handler as TvViewHandler)?.ShowToast(text);
     public void FocusTv() => (Handler as TvViewHandler)?.FocusTv();

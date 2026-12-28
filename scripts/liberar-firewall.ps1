@@ -1,7 +1,8 @@
 # Execute como administrador. Permite que celulares da rede local encontrem o Telona.
 #Requires -RunAsAdministrator
 $ErrorActionPreference = 'Stop'
-$exe = Join-Path $PSScriptRoot 'publish\Telona.exe'
+$raiz = Split-Path $PSScriptRoot
+$exe = Join-Path $raiz 'publish\Telona.exe'
 if (-not (Test-Path $exe)) { throw "Publique o app primeiro (veja o README): $exe" }
 
 # Quando o aviso do Windows e fechado ou recusado, ele cria regras de BLOQUEIO, que vencem

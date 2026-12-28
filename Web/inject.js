@@ -1,6 +1,7 @@
 (() => {
   if (window.top !== window || !window.chrome?.webview) return;
   const config = "__CONFIG__";
+  const tr = (pt, en) => (config.portuguese ? pt : en);
   const webview = window.chrome.webview;
   const send = (type, extra) => webview.postMessage({ type, ...extra });
 
@@ -12,7 +13,7 @@
   for (const ev of ['gamepadconnected', 'gamepaddisconnected'])
     window.addEventListener(ev, (e) => {
       e.stopImmediatePropagation();
-      toast(ev === 'gamepadconnected' ? 'Controle conectado · Start mostra a ajuda' : 'Controle desconectado');
+      toast(ev === 'gamepadconnected' ? tr('Controle conectado · Start mostra a ajuda', 'Controller connected · Start opens help') : tr('Controle desconectado', 'Controller disconnected'));
     }, true);
 
   const DEADZONE = 0.5, REPEAT_DELAY = 420, REPEAT_EVERY = 110;
@@ -112,26 +113,26 @@
     phoneBox = el('div', 'color:#ccc;margin:0 0 2vh;line-height:1.5');
     panel = el('div', OVERLAY,
       el('div', 'background:#212121;border-radius:2vh;padding:4vh;display:flex;gap:4vh;max-width:92vw;box-sizing:border-box',
-        el('div', '', title('Controle'),
-          row('Direcional / analógico', 'Navegar'), row('A', 'Selecionar (segure: opções)'), row('B', 'Voltar'),
-          row('X', 'Pausar / reproduzir'), row('LB · RB', 'Retroceder · avançar'), row('LT · RT', 'Volume'),
-          row('Y', 'Compartilhar o vídeo'),
-          row('View', 'Tela cheia / janela'), row('Start', 'Esta ajuda')),
-        el('div', '', title('Teclado'),
-          row('Setas', 'Navegar'), row('Enter', 'Selecionar (segure: opções)'), row('Esc / Backspace', 'Voltar'),
-          row('Espaço / K', 'Pausar / reproduzir'), row('+ · − · M', 'Volume · mudo'), row('C', 'Compartilhar o vídeo'),
-          row('F / F11', 'Tela cheia / janela'), row('F1', 'Esta ajuda')),
+        el('div', '', title(tr('Controle', 'Controller')),
+          row(tr('Direcional / analógico', 'D-pad / left stick'), tr('Navegar', 'Navigate')), row('A', tr('Selecionar (segure: opções)', 'Select (hold: options)')), row('B', tr('Voltar', 'Back')),
+          row('X', tr('Pausar / reproduzir', 'Play / pause')), row('LB · RB', tr('Retroceder · avançar', 'Rewind · fast-forward')), row('LT · RT', 'Volume'),
+          row('Y', tr('Compartilhar o vídeo', 'Share the video')),
+          row('View', tr('Tela cheia / janela', 'Full screen / window')), row('Start', tr('Esta ajuda', 'This help'))),
+        el('div', '', title(tr('Teclado', 'Keyboard')),
+          row(tr('Setas', 'Arrow keys'), tr('Navegar', 'Navigate')), row('Enter', tr('Selecionar (segure: opções)', 'Select (hold: options)')), row('Esc / Backspace', tr('Voltar', 'Back')),
+          row(tr('Espaço / K', 'Space / K'), tr('Pausar / reproduzir', 'Play / pause')), row('+ · − · M', tr('Volume · mudo', 'Volume · mute')), row('C', tr('Compartilhar o vídeo', 'Share the video')),
+          row('F / F11', tr('Tela cheia / janela', 'Full screen / window')), row('F1', tr('Esta ajuda', 'This help'))),
         el('div', '', title('Mouse'),
-          row('Clique', 'Selecionar (segure: opções)'), row('Botão direito', 'Voltar'),
-          row('Roda', 'Navegar na vertical'), row('Shift + roda', 'Percorrer a fileira')),
-        el('div', 'width:34vh', title('Celular'),
+          row(tr('Clique', 'Click'), tr('Selecionar (segure: opções)', 'Select (hold: options)')), row(tr('Botão direito', 'Right-click'), tr('Voltar', 'Back')),
+          row(tr('Roda', 'Wheel'), tr('Navegar na vertical', 'Move up and down')), row(tr('Shift + roda', 'Shift + wheel'), tr('Percorrer a fileira', 'Move along the row'))),
+        el('div', 'width:34vh', title(tr('Celular', 'Phone')),
           phoneBox,
           el('p', 'color:#ccc;margin:0;line-height:1.5',
-            'Sem depender da rede: aqui, abra Configurações › Vincular com o código da TV; no celular, Transmitir › Vincular com o código da TV.'))),
+            tr('Sem depender da rede: aqui, abra Configurações › Vincular com o código da TV; no celular, Transmitir › Vincular com o código da TV.', 'On any network: here, open Settings › Link with TV code; on your phone, Cast › Link with TV code.')))),
       linksBox, updatesBox,
       el('div', 'display:flex;gap:2vh;justify-content:center;margin-top:3vh',
-        actButton('panel', 'Fechar (B / Esc)'), actButton('fullscreen', 'Tela cheia (View / F11)'),
-        actButton('exit', 'Sair do Telona (X / F4)')));
+        actButton('panel', tr('Fechar (B / Esc)', 'Close (B / Esc)')), actButton('fullscreen', tr('Tela cheia (View / F11)', 'Full screen (View / F11)')),
+        actButton('exit', tr('Sair do Telona (X / F4)', 'Quit Telona (X / F4)'))));
     document.body?.append(panel);
     send('status');
   }
@@ -150,28 +151,33 @@
   // Links do YouTube no Telona: recurso opcional, que depende do app padrão escolhido no Windows.
   function showLinks({ available, active, browser }) {
     if (!linksBox || !(available || active)) return;
-    fillBox(linksBox, `Links do YouTube no Telona (experimental): ${active ? 'ativado' : 'desativado'}`,
+    fillBox(linksBox, tr(`Links do YouTube no Telona (experimental): ${active ? 'ativado' : 'desativado'}`,
+      `YouTube links in Telona (experimental): ${active ? 'on' : 'off'}`),
       active
-          ? `O Windows entrega ao Telona todos os links. Os que não são de vídeos do YouTube são repassados ao ${browser}.`
-          : `Opcional. O Telona vira o app padrão de todos os links do Windows e repassa ao ${browser} os que não são de vídeos do YouTube.`,
-      active ? actButton('restoreBrowser', 'Restaurar navegador padrão') : actButton('defaultApp', 'Ativar nas Configurações do Windows'));
+        ? tr(`O Windows entrega ao Telona todos os links. Os que não são de vídeos do YouTube são repassados ao ${browser}.`,
+          `Windows sends all links to Telona. Those that are not YouTube videos are passed on to ${browser}.`)
+        : tr(`Opcional. O Telona vira o app padrão de todos os links do Windows e repassa ao ${browser} os que não são de vídeos do YouTube.`,
+          `Optional. Telona becomes the default app for all Windows links and passes those that are not YouTube videos on to ${browser}.`),
+      active ? actButton('restoreBrowser', tr('Restaurar navegador padrão', 'Restore default browser')) : actButton('defaultApp', tr('Ativar nas Configurações do Windows', 'Turn on in Windows Settings')));
   }
 
   function showPhone(state) {
     if (!phoneBox || phoneBox.dataset.state === state) return;
     phoneBox.dataset.state = state;
-    phoneBox.replaceChildren(state === 'on' ? `Na mesma rede, abra o app do YouTube, toque em Transmitir e escolha "${config.deviceName}".`
-      : state === 'failed' ? 'A descoberta automática não pôde ser iniciada neste PC. Use o código da TV abaixo.'
-      : 'Para o celular encontrar este PC, libere o Telona no firewall, só para a rede local. O Windows pede permissão de administrador.');
-    if (state === 'blocked') phoneBox.append(el('div', 'display:flex;margin-top:1vh', actButton('allowPhone', 'Liberar celular (RB / F7)')));
+    phoneBox.replaceChildren(state === 'on' ? tr(`Na mesma rede, abra o app do YouTube, toque em Transmitir e escolha "${config.deviceName}".`,
+        `On the same network, open the YouTube app, tap Cast and choose "${config.deviceName}".`)
+      : state === 'failed' ? tr('A descoberta automática não pôde ser iniciada neste PC. Use o código da TV abaixo.', 'Automatic discovery could not start on this PC. Use the TV code below.')
+      : tr('Para o celular encontrar este PC, libere o Telona no firewall, só para a rede local. O Windows pede permissão de administrador.', 'To let your phone find this PC, allow Telona through the firewall, for the local network only. Windows asks for administrator permission.'));
+    if (state === 'blocked') phoneBox.append(el('div', 'display:flex;margin-top:1vh', actButton('allowPhone', tr('Liberar celular (RB / F7)', 'Allow phone (RB / F7)'))));
   }
   const phoneBlocked = () => phoneBox?.dataset.state === 'blocked';
 
   function showUpdates({ available, auto, version }) {
     if (!updatesBox || !available) return;
-    fillBox(updatesBox, `Atualizações automáticas: ${auto ? 'ativadas' : 'desativadas'}`,
-      `Versão ${version}. ` + (auto ? 'O Telona procura uma versão nova ao abrir.' : 'O Telona abre direto, sem procurar versão nova.'),
-      actButton('checkUpdate', 'Buscar agora (Y / F5)'), actButton('autoUpdate', `${auto ? 'Desativar' : 'Ativar'} (LB / F6)`));
+    fillBox(updatesBox, tr(`Atualizações automáticas: ${auto ? 'ativadas' : 'desativadas'}`, `Automatic updates: ${auto ? 'on' : 'off'}`),
+      auto ? tr(`Versão ${version}. O Telona procura uma versão nova ao abrir.`, `Version ${version}. Telona checks for a new version when it opens.`)
+        : tr(`Versão ${version}. O Telona abre direto, sem procurar versão nova.`, `Version ${version}. Telona opens right away, without checking for a new version.`),
+      actButton('checkUpdate', tr('Buscar agora (Y / F5)', 'Check now (Y / F5)')), actButton('autoUpdate', (auto ? tr('Desativar', 'Turn off') : tr('Ativar', 'Turn on')) + ' (LB / F6)'));
   }
   const updatesReady = () => !!updatesBox?.dataset.state;
 
@@ -192,12 +198,13 @@
   function share() {
     const target = shareTarget();
     if (target) send('share', target);
-    else toast('Selecione ou abra um vídeo para compartilhar');
+    else toast(tr('Selecione ou abra um vídeo para compartilhar', 'Select or open a video to share'));
   }
 
   webview.addEventListener('message', ({ data }) => {
     if (data?.type === 'media') { mediaCommand(data); return; }
     if (data?.type === 'status') { showPhone(data.phone); showLinks(data.links); showUpdates(data.updates); return; }
+    if (data?.type === 'open') { openLink(data.query); return; }
     if (data?.type === 'toast') { toast(data.text); return; }
     if (data?.type !== 'share' || !document.body) return;
     closePanel();
@@ -211,14 +218,46 @@
     }));
     panel = sharePanel = el('div', OVERLAY,
       el('div', 'background:#212121;border-radius:2vh;padding:4vh 6vh;display:grid;justify-items:center;gap:2vh',
-        el('div', 'font-size:3vh;font-weight:600', 'Compartilhar vídeo'),
+        el('div', 'font-size:3vh;font-weight:600', tr('Compartilhar vídeo', 'Share video')),
         canvas,
         el('div', 'font-size:2.4vh;user-select:text', data.url),
-        el('div', 'color:#ccc', data.copied ? 'Link copiado. Para enviar pelo celular, aponte a câmera para o código.'
-          : 'Não foi possível copiar o link. Aponte a câmera do celular para o código.'),
-        actButton('close', 'Fechar (B / Esc)')));
+        el('div', 'color:#ccc', data.copied ? tr('Link copiado. Para enviar pelo celular, aponte a câmera para o código.', 'Link copied. To open it on your phone, point the camera at the code.')
+          : tr('Não foi possível copiar o link. Aponte a câmera do celular para o código.', 'The link could not be copied. Point your phone camera at the code.')),
+        actButton('close', tr('Fechar (B / Esc)', 'Close (B / Esc)'))));
     document.body.append(panel);
   });
+
+  // --- Links --------------------------------------------------------------
+  // Usa o comando interno do YouTube, o mesmo de selecionar uma miniatura: mantém a conta em uso.
+  // Com a tela "quem está assistindo" aberta, o link espera a escolha.
+  let wanted = null;
+  const youtube = () => Object.values(window._yttv || {}).find((x) => typeof x?.instance?.resolveCommand === 'function')?.instance;
+
+  function openLink(query) {
+    const args = new URLSearchParams(query), now = Date.now();
+    closePanel();
+    wanted = {
+      video: args.get('v'), list: args.get('list'), time: +args.get('t') || 0,
+      tries: 0, sentAt: 0, giveUp: now + 15000, expires: now + 5 * 60000,
+    };
+  }
+
+  setInterval(() => {
+    if (!wanted) return;
+    const now = Date.now(), w = wanted;
+    if (now > w.expires) { wanted = null; return; }
+    if (document.querySelector('ytlr-account-selector')) { w.giveUp = now + 15000; return; }
+    if (now - w.sentAt < 1500) return;
+    const at = new URLSearchParams(location.hash.split('?')[1]);
+    if (w.tries && location.hash.startsWith('#/watch') && (w.video ? at.get('v') === w.video : at.get('list') === w.list)) { wanted = null; return; }
+    if (w.tries === 3 || now > w.giveUp) { wanted = null; send('openFailed'); return; }
+    const app = youtube();
+    if (!app || !document.activeElement || document.activeElement === document.body) return; // ainda carregando
+    w.tries++; w.sentAt = now;
+    app.resolveCommand(w.video
+      ? { watchEndpoint: { videoId: w.video, ...(w.list && { playlistId: w.list }), ...(w.time && { startTimeSeconds: w.time }) } }
+      : { watchPlaylistEndpoint: { playlistId: w.list } });
+  }, 250);
 
   // --- Cartão de mídia do Windows -----------------------------------------
   const player = () => document.querySelector('.html5-video-player');
@@ -335,7 +374,7 @@
     document.documentElement.classList.remove('telona-idle');
     if (!bar?.isConnected) {
       bar = el('div', 'position:fixed;top:2vh;right:2vh;z-index:2147483645;display:flex;gap:1vh',
-        actButton('back', 'Voltar'), actButton('share', 'Compartilhar'), actButton('panel', 'Ajuda'), actButton('fullscreen', 'Tela cheia'), actButton('exit', 'Sair'));
+        actButton('back', tr('Voltar', 'Back')), actButton('share', tr('Compartilhar', 'Share')), actButton('panel', tr('Ajuda', 'Help')), actButton('fullscreen', tr('Tela cheia', 'Full screen')), actButton('exit', tr('Sair', 'Quit')));
       bar.id = 'telona-bar';
       document.body.append(bar);
     }

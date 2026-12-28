@@ -71,7 +71,7 @@ public class MainWindow : Window
         if (!Updater.AutoCheck) { _updater.DeleteDownloads(); return false; }
         try
         {
-            _launcher.SetBusy("Procurando atualizações…");
+            _launcher.SetBusy(Lang.T("Procurando atualizações…", "Checking for updates…"));
             return await _updater.CheckAsync(CancellationToken.None) is { } release && await InstallAsync(release);
         }
         catch (Exception ex)
@@ -89,10 +89,10 @@ public class MainWindow : Window
         _checkingUpdate = true;
         try
         {
-            _tv.ShowToast("Procurando atualizações…");
+            _tv.ShowToast(Lang.T("Procurando atualizações…", "Checking for updates…"));
             if (await _updater.CheckAsync(CancellationToken.None) is not { } release)
             {
-                _tv.ShowToast($"Nenhuma atualização disponível. Versão atual: {Updater.Current}");
+                _tv.ShowToast(Lang.T("Nenhuma atualização disponível. Versão atual:", "No updates available. Current version:") + $" {Updater.Current}");
                 return;
             }
 
@@ -102,12 +102,13 @@ public class MainWindow : Window
             if (await InstallAsync(release)) { Application.Current?.Quit(); return; }
             _root.Remove(_launcher);
             _tv.FocusTv();
-            _tv.ShowToast($"Atualização não instalada. O Telona continua na versão {Updater.Current}");
+            _tv.ShowToast(Lang.T("Atualização não instalada. O Telona continua na versão", "Update not installed. Telona is still on version") + $" {Updater.Current}");
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine(ex);
-            _tv.ShowToast("Não foi possível procurar atualizações. Verifique a internet e tente de novo");
+            _tv.ShowToast(Lang.T("Não foi possível procurar atualizações. Verifique a internet e tente de novo",
+                "Could not check for updates. Check your internet connection and try again"));
         }
         finally { _checkingUpdate = false; }
     }
@@ -120,7 +121,7 @@ public class MainWindow : Window
         _launcher.SkipRequested += OnSkip;
         try
         {
-            var status = $"Baixando a versão {release.Version}";
+            var status = Lang.T("Baixando a versão", "Downloading version") + $" {release.Version}";
             _launcher.SetProgress(status, 0, release.Size);
             _launcher.ShowSkip(true);
             var progress = new Progress<long>(done => { if (!skip.IsCancellationRequested) _launcher.SetProgress(status, done, release.Size); });
@@ -128,11 +129,13 @@ public class MainWindow : Window
 
             _launcher.ShowSkip(false);
             await Task.Yield();
-            status = $"Instalando a versão {release.Version}";
-            _launcher.SetBusy(status, Updater.IsPerUserInstall ? "O Telona reabre sozinho." : "Se o Windows pedir permissão, escolha Sim. O Telona reabre sozinho.");
+            status = Lang.T("Instalando a versão", "Installing version") + $" {release.Version}";
+            var reopens = Lang.T("O Telona reabre sozinho.", "Telona reopens by itself.");
+            _launcher.SetBusy(status, Updater.IsPerUserInstall ? reopens
+                : Lang.T("Se o Windows pedir permissão, escolha Sim.", "If Windows asks for permission, choose Yes.") + " " + reopens);
             WinUI.App.SetBlocksInstaller(false);
             if (await _updater.InstallAsync(installer, release,
-                    percent => _launcher.SetProgress(status, percent / 100.0, $"{percent}%  ·  O Telona reabre sozinho."))) return true;
+                    percent => _launcher.SetProgress(status, percent / 100.0, $"{percent}%  ·  {reopens}"))) return true;
             WinUI.App.SetBlocksInstaller(true);
         }
         catch (Exception ex)
@@ -154,14 +157,15 @@ public class MainWindow : Window
         if (_dial.IsRunning) return;
         if (await Firewall.AllowAsync()) _dial.Start();
         _tv.RefreshStatus();
-        _tv.ShowToast(_dial.IsRunning ? $"Pronto. No celular, procure por \"{_dial.FriendlyName}\"" : "O celular não foi liberado no firewall");
+        _tv.ShowToast(_dial.IsRunning ? Lang.T("Pronto. No celular, procure por", "Done. On your phone, look for") + $" \"{_dial.FriendlyName}\""
+            : Lang.T("O celular não foi liberado no firewall", "Phone access was not allowed through the firewall"));
     }
 
     /// <summary>Carrega a TV por trás da tela de abertura, que só sai quando há o que mostrar.</summary>
     private async Task OpenTvAsync()
     {
         _launcher.ShowSkip(false);
-        _launcher.SetBusy("Abrindo o YouTube…");
+        _launcher.SetBusy(Lang.T("Abrindo o YouTube…", "Opening YouTube…"));
         var loaded = new TaskCompletionSource();
         _tv.PageLoaded += () => loaded.TrySetResult();
         if (Native is { } window)
@@ -174,7 +178,7 @@ public class MainWindow : Window
         if (Firewall.IsAllowed) _dial.Start();
         _root.Insert(0, _tv);
         _tvOpen = true;
-        if (Links.TakePending() is { } link) _tv.GoToTv(link);
+        if (Links.TakePending() is { } link) _tv.OpenLink(link);
         await Task.WhenAny(loaded.Task, Task.Delay(TimeSpan.FromSeconds(10)));
         await _launcher.FadeToAsync(0, 250);
         _root.Remove(_launcher);
@@ -188,7 +192,7 @@ public class MainWindow : Window
     public void OnOpenedAgain()
     {
         BringToFront();
-        if (_tvOpen && Links.TakePending() is { } link) _tv.GoToTv(link);
+        if (_tvOpen && Links.TakePending() is { } link) _tv.OpenLink(link);
     }
 
     public void BringToFront()

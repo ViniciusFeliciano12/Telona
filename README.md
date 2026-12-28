@@ -3,7 +3,8 @@
 [English](README.en.md)
 
 Aplicativo de Windows que abre a interface de TV do YouTube (`youtube.com/tv`) em tela cheia e
-permite controlá-la com joystick, celular ou teclado.
+permite controlá-la com joystick, celular ou teclado. O app e o instalador seguem o idioma do Windows: português ou, nos
+demais, inglês.
 
 ![Busca na interface de TV, aberta no Telona](docs/navegar.jpg)
 
@@ -125,7 +126,7 @@ uma única vez. Sem a liberação, o Telona nem abre as portas.
 
 ### Portas e firewall
 
-O instalador (com a opção do celular marcada), o botão "Liberar celular" da ajuda e o `liberar-firewall.ps1` criam só estas
+O instalador (com a opção do celular marcada), o botão "Liberar celular" da ajuda e o `scripts/liberar-firewall.ps1` criam só estas
 duas regras, ambas de entrada:
 
 | Regra | Porta | Para quê |
@@ -156,7 +157,7 @@ dotnet publish -c Release -o publish
 ```
 
 Essa cópia não se atualiza sozinha nem se oferece para abrir links. Para liberar o celular no firewall para ela, execute
-`liberar-firewall.ps1` como administrador.
+`scripts/liberar-firewall.ps1` como administrador.
 
 ### Publicar uma versão
 
@@ -164,7 +165,7 @@ Essa cópia não se atualiza sozinha nem se oferece para abrir links. Para liber
 2. Gere `instalador\saida\Telona-<versão>-instalador.exe`:
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\gerar-instalador.ps1
+   powershell -ExecutionPolicy Bypass -File .\scripts\gerar-instalador.ps1
    ```
 
    Na primeira execução, o script baixa o compilador do Inno Setup para `obj`, sem instalá-lo.
@@ -173,16 +174,15 @@ Essa cópia não se atualiza sozinha nem se oferece para abrir links. Para liber
 
 ### Código
 
-- `MainWindow.cs`: janela, tela cheia e ligação entre a TV e o celular.
-- `LauncherView.cs` / `Updater.cs`: tela de abertura e atualização pelo GitHub.
-- `TvView.cs` / `TvViewHandler.cs`: controle MAUI sobre o WebView2 nativo, envio de teclas e navegação restrita ao YouTube.
-- `Platforms/Windows/Program.cs` / `App.xaml.cs`: entrada do app, links recebidos e instância única.
-- `Firewall.cs`: verifica e cria, a pedido, as regras que o celular exige.
-- `Links.cs` / `Browser.cs`: leitura dos links do YouTube e repasse dos demais ao navegador.
-- `AppPaths.cs`: pasta de dados, separada para o repasse de links não carregar a interface.
-- `Web/inject.js`: leitura do controle, mouse, atalhos do teclado, painel de ajuda, avisos e estado do vídeo para o cartão de mídia.
-- `MediaCard.cs` / `AudioIdentity.cs`: cartão e teclas de mídia, nome e ícone do Telona no mixer de volume do Windows.
-- `DialServer.cs`: descoberta (SSDP, UDP 1900) e pareamento com o celular (DIAL, TCP 47321).
+| Pasta | Conteúdo |
+|---|---|
+| `Interface` | `MainWindow` (janela, tela cheia e ligação entre a TV e o celular), `LauncherView` (tela de abertura), `TvView` / `TvViewHandler` (WebView2, envio de teclas e navegação restrita ao YouTube) e `Lang` (textos em português e inglês) |
+| `Web` | `inject.js` (controle, mouse, atalhos, painel de ajuda e estado do vídeo) e `offline.html` |
+| `Celular` | `DialServer` (descoberta e pareamento, DIAL) e `Firewall` (regras criadas a pedido) |
+| `Links` | `Links` (leitura dos links do YouTube) e `Browser` (repasse dos demais ao navegador) |
+| `Sistema` | `Updater` (atualização pelo GitHub), `MediaCard` / `AudioIdentity` (cartão de mídia e mixer do Windows), `AppPaths` (pasta de dados) e `Native` (funções do Windows) |
+| `Platforms/Windows` | Entrada do app, links recebidos e instância única |
+| `instalador`, `scripts` | Script do Inno Setup, geração do instalador e liberação do firewall |
 
 Os dados (login, cookies) ficam em `%LOCALAPPDATA%\Telona`.
 

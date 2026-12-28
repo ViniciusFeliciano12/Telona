@@ -19,7 +19,7 @@ public class LauncherView : Grid
     };
     private readonly Button _skip = new()
     {
-        Text = "Agora não", FontSize = 16, Padding = new Thickness(28, 10), CornerRadius = 22,
+        Text = Lang.T("Agora não", "Not now"), FontSize = 16, Padding = new Thickness(28, 10), CornerRadius = 22,
         BackgroundColor = Color.FromArgb("#26FFFFFF"), TextColor = Color.FromArgb("#F1F1F1"),
         HorizontalOptions = LayoutOptions.Center, Opacity = 0, IsEnabled = false,
     };
@@ -58,7 +58,7 @@ public class LauncherView : Grid
         });
         Add(new Label
         {
-            Text = $"versão {Updater.Current}", FontSize = 14, TextColor = Color.FromArgb("#6B747C"),
+            Text = Lang.T("versão", "version") + $" {Updater.Current}", FontSize = 14, TextColor = Color.FromArgb("#6B747C"),
             HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.End, Margin = 28,
         });
 
@@ -80,7 +80,7 @@ public class LauncherView : Grid
     {
         const double mb = 1024 * 1024;
         var fraction = Math.Clamp((double)done / total, 0, 1);
-        SetProgress(status, fraction, $"{fraction:P0}  ·  {done / mb:F0} de {total / mb:F0} MB");
+        SetProgress(status, fraction, $"{fraction:P0}  ·  {done / mb:F0} {Lang.T("de", "of")} {total / mb:F0} MB");
     }
 
     public void SetProgress(string status, double fraction, string detail)

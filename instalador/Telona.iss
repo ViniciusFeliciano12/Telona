@@ -1,4 +1,4 @@
-﻿; Compilado por gerar-instalador.ps1, que informa Versao, Origem e Icone.
+﻿; Compilado por scripts\gerar-instalador.ps1, que informa Versao, Origem e Icone.
 #define App "Telona"
 #define Porta "47321"
 #define Regra "Telona (celular)"
@@ -30,14 +30,46 @@ SolidCompression=yes
 LZMAUseSeparateProcess=yes
 LZMANumBlockThreads=4
 WizardStyle=modern
+; Segue o idioma do Windows, sem perguntar: portugues ou, nos demais, o primeiro da lista.
+ShowLanguageDialog=no
+UsePreviousLanguage=no
 
 [Languages]
+Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+
+[CustomMessages]
+en.PhoneTask=Allow phone control (lets Telona through the firewall, for the local network only; Windows asks for administrator permission)
+ptbr.PhoneTask=Permitir o controle pelo celular (libera o Telona no firewall, só para a rede local; o Windows pede permissão de administrador)
+en.PhoneGroup=Phone:
+ptbr.PhoneGroup=Celular:
+en.LinksTask=Offer Telona as a default app for links, to open YouTube ones (you choose it later, in Windows)
+ptbr.LinksTask=Oferecer o Telona como app padrão de links, para abrir os do YouTube (a escolha é feita depois, no Windows)
+en.LinksGroup=Experimental:
+ptbr.LinksGroup=Experimental:
+en.LinkType=YouTube link
+ptbr.LinkType=Link do YouTube
+en.LinksDescription=Opens YouTube videos in Telona and other links in your browser.
+ptbr.LinksDescription=Abre os vídeos do YouTube no Telona e os outros links no navegador.
+en.AllowingPhone=Allowing phone control...
+ptbr.AllowingPhone=Liberando o controle pelo celular...
+en.RemoveOld=An earlier version of Telona is installed for all users. Remove that copy?%nYour sign-in is kept. Windows will ask for administrator permission just this once.
+ptbr.RemoveOld=Há uma versão anterior do Telona instalada para todos os usuários. Remover essa cópia?%nO login é mantido. O Windows pedirá permissão de administrador só desta vez.
+en.OldNotRemoved=The earlier version was not removed. You can uninstall it in Settings > Apps.
+ptbr.OldNotRemoved=A versão anterior não foi removida. Você pode desinstalá-la em Configurações > Aplicativos.
+en.NotClosed=Telona did not close in time. Close it and try again.
+ptbr.NotClosed=O Telona não fechou a tempo. Feche-o e tente de novo.
+en.InstallingWebView2=Installing Microsoft Edge WebView2...
+ptbr.InstallingWebView2=Instalando o Microsoft Edge WebView2...
+en.WebView2Failed=Microsoft Edge WebView2, which Telona needs, could not be installed.%nDownload it from https://developer.microsoft.com/microsoft-edge/webview2/
+ptbr.WebView2Failed=Não foi possível instalar o Microsoft Edge WebView2, necessário para o Telona.%nBaixe em https://developer.microsoft.com/microsoft-edge/webview2/
+en.DeleteData=Also delete Telona's sign-in and preferences?%nChoose No if you plan to reinstall.
+ptbr.DeleteData=Apagar também o login e as preferências do Telona?%nEscolha Não se pretende reinstalar.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
-Name: "celular"; Description: "Permitir o controle pelo celular (libera o Telona no firewall, só para a rede local; o Windows pede permissão de administrador)"; GroupDescription: "Celular:"; Flags: unchecked
-Name: "links"; Description: "Oferecer o Telona como app padrão de links, para abrir os do YouTube (a escolha é feita depois, no Windows)"; GroupDescription: "Experimental:"; Flags: unchecked
+Name: "celular"; Description: "{cm:PhoneTask}"; GroupDescription: "{cm:PhoneGroup}"; Flags: unchecked
+Name: "links"; Description: "{cm:LinksTask}"; GroupDescription: "{cm:LinksGroup}"; Flags: unchecked
 
 [InstallDelete]
 ; Ao atualizar, evita sobras de arquivos da versao anterior.
@@ -67,14 +99,14 @@ Root: HKA; Subkey: "Software\Classes\telona\shell\open\command"; ValueType: stri
 ; Oferece o Telona como app padrao de links; quem escolhe e o usuario, nas Configuracoes do Windows.
 ; Quem ja tinha o registro o mantem ao atualizar, mesmo sem a tarefa marcada.
 ; O Telona abre os videos do YouTube e repassa os demais links ao navegador.
-Root: HKA; Subkey: "Software\Classes\Telona.Link"; ValueType: string; ValueData: "Link do YouTube"; Flags: uninsdeletekey; Tasks: links
+Root: HKA; Subkey: "Software\Classes\Telona.Link"; ValueType: string; ValueData: "{cm:LinkType}"; Flags: uninsdeletekey; Tasks: links
 Root: HKA; Subkey: "Software\Classes\Telona.Link"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""; Tasks: links
 Root: HKA; Subkey: "Software\Classes\Telona.Link\Application"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Telona"; Tasks: links
 Root: HKA; Subkey: "Software\Classes\Telona.Link\DefaultIcon"; ValueType: string; ValueData: "{app}\programa\Telona.exe,0"; Tasks: links
 Root: HKA; Subkey: "Software\Classes\Telona.Link\shell\open\command"; ValueType: string; ValueData: """{app}\programa\Telona.exe"" ""%1"""; Tasks: links
 Root: HKA; Subkey: "Software\Telona"; Flags: uninsdeletekeyifempty; Tasks: links
 Root: HKA; Subkey: "Software\Telona\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Telona"; Flags: uninsdeletekey; Tasks: links
-Root: HKA; Subkey: "Software\Telona\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Abre os vídeos do YouTube no Telona e os outros links no navegador."; Tasks: links
+Root: HKA; Subkey: "Software\Telona\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "{cm:LinksDescription}"; Tasks: links
 Root: HKA; Subkey: "Software\Telona\Capabilities\URLAssociations"; ValueType: string; ValueName: "http"; ValueData: "Telona.Link"; Tasks: links
 Root: HKA; Subkey: "Software\Telona\Capabilities\URLAssociations"; ValueType: string; ValueName: "https"; ValueData: "Telona.Link"; Tasks: links
 Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "Telona"; ValueData: "Software\Telona\Capabilities"; Flags: uninsdeletevalue; Tasks: links
@@ -84,7 +116,7 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#Regra} TCP"" dir=in action=allow program=""{app}\programa\Telona.exe"" protocol=TCP localport={#Porta} remoteip=LocalSubnet profile=any"; Flags: runhidden; Check: IsAdminInstallMode and not IsUpdate; Tasks: celular
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#Regra} UDP"" dir=in action=allow program=""{app}\programa\Telona.exe"" protocol=UDP localport=1900 remoteip=LocalSubnet profile=any"; Flags: runhidden; Check: IsAdminInstallMode and not IsUpdate; Tasks: celular
 ; Instalado so para o usuario, o proprio Telona pede a permissao; nas atualizacoes as regras ja existem.
-Filename: "{app}\programa\Telona.exe"; Parameters: "--liberar-celular"; StatusMsg: "Liberando o controle pelo celular..."; Check: not IsAdminInstallMode and not IsUpdate; Tasks: celular
+Filename: "{app}\programa\Telona.exe"; Parameters: "--liberar-celular"; StatusMsg: "{cm:AllowingPhone}"; Check: not IsAdminInstallMode and not IsUpdate; Tasks: celular
 Filename: "{app}\programa\Telona.exe"; Description: "{cm:LaunchProgram,{#App}}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 ; Atualizacao iniciada pela 0.2.0 ou 0.2.1: reabre sozinho, sem privilegios de administrador.
 Filename: "{app}\programa\Telona.exe"; Parameters: "--atualizado"; Flags: nowait runasoriginaluser; Check: IsSelfUpdate
@@ -189,10 +221,9 @@ var
   Code: Integer;
 begin
   if IsAdminInstallMode or not RegQueryStringValue(HKLM64, UninstallKey, 'UninstallString', Uninstaller) then Exit;
-  if SuppressibleMsgBox('Há uma versão anterior do Telona instalada para todos os usuários. Remover essa cópia?' + #13#10 +
-    'O login é mantido. O Windows pedirá permissão de administrador só desta vez.', mbConfirmation, MB_YESNO, IDNO) <> IDYES then Exit;
+  if SuppressibleMsgBox(CustomMessage('RemoveOld'), mbConfirmation, MB_YESNO, IDNO) <> IDYES then Exit;
   if not ShellExec('runas', RemoveQuotes(Uninstaller), '/SILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_SHOWNORMAL, ewWaitUntilTerminated, Code) then
-    MsgBox('A versão anterior não foi removida. Você pode desinstalá-la em Configurações > Aplicativos.', mbInformation, MB_OK);
+    MsgBox(CustomMessage('OldNotRemoved'), mbInformation, MB_OK);
 end;
 
 { Quem ja usa o Telona como app padrao de links perderia o registro junto com a copia antiga. }
@@ -219,7 +250,7 @@ function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
   if IsSelfUpdate and not WaitAppClosed then
-    Result := 'O Telona não fechou a tempo. Feche-o e tente de novo.';
+    Result := CustomMessage('NotClosed');
 end;
 
 function HasVersion(Root: Integer; Key: String): Boolean;
@@ -247,7 +278,7 @@ begin
   end;
   RemoveAllUsersCopy;
   if HasWebView2 then Exit;
-  WizardForm.StatusLabel.Caption := 'Instalando o Microsoft Edge WebView2...';
+  WizardForm.StatusLabel.Caption := CustomMessage('InstallingWebView2');
   try
     DownloadTemporaryFile(WebView2Url, 'webview2.exe', '', nil);
     Exec(ExpandConstant('{tmp}\webview2.exe'), '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, Code);
@@ -255,8 +286,7 @@ begin
     Log(GetExceptionMessage);
   end;
   if not HasWebView2 then
-    SuppressibleMsgBox('Não foi possível instalar o Microsoft Edge WebView2, necessário para o Telona.' + #13#10 +
-      'Baixe em https://developer.microsoft.com/microsoft-edge/webview2/', mbError, MB_OK, IDOK);
+    SuppressibleMsgBox(CustomMessage('WebView2Failed'), mbError, MB_OK, IDOK);
 end;
 
 { As regras do firewall so saem com permissao de administrador: pedir apenas se elas existirem. }
@@ -285,7 +315,6 @@ begin
   if CurUninstallStep = usUninstall then RemoveFirewallRules;
   if CurUninstallStep <> usPostUninstall then Exit;
   Data := ExpandConstant('{localappdata}\Telona');
-  if DirExists(Data) and (SuppressibleMsgBox('Apagar também o login e as preferências do Telona?' + #13#10 +
-    'Escolha Não se pretende reinstalar.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES) then
+  if DirExists(Data) and (SuppressibleMsgBox(CustomMessage('DeleteData'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES) then
     DelTree(Data, True, True, True);
 end;
