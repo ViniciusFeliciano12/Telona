@@ -131,9 +131,14 @@
   const OVERLAY = FONT + 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.8);display:grid;place-content:center;font-size:1.8vh';
 
   // --- Compartilhar -------------------------------------------------------
+  const TILE = 'ytlr-tile-renderer,yt-lockup-view-model'; // a antiga e a nova; o YouTube usa as duas
   // O vídeo selecionado (a miniatura traz o identificador) ou, sem seleção, o que está aberto.
   function shareTarget() {
-    const tile = document.activeElement?.closest?.('ytlr-tile-renderer');
+    const selected = document.activeElement;
+    // Nos Shorts o endereço da página não diz qual é o vídeo; o player diz.
+    const short = selected?.closest?.('ytlr-shorts-page') && player()?.getVideoData?.()?.video_id;
+    if (short) return { video: short };
+    const tile = selected?.closest?.(TILE);
     const id = tile?.outerHTML.match(/\/vi(?:_webp)?\/([\w-]{11})\//)?.[1];
     if (id) return { video: id };
     const args = new URLSearchParams(location.hash.split('?')[1]);
