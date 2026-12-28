@@ -174,13 +174,26 @@ Essa cópia não se atualiza sozinha nem se oferece para abrir links. Para liber
 
 ### Código
 
+O app segue o padrão MVVM, com telas em XAML, [CommunityToolkit.Mvvm](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/)
+e injeção de dependência. Para entender o fluxo, comece por `ViewModels/MainViewModel.cs`: ele decide a ordem de abertura e o
+que fazer com cada pedido da TV.
+
+A TV é uma página web dentro do WebView2, então os pedidos passam por estas etapas:
+
+- **Do app para a página:** serviço ou ViewModel → `ITvPlayer` → `TvView` → `TvViewHandler` → `PageMessages` → `inject.js`
+- **Da página para o app:** `inject.js` → `PageMessages` → comando do `TvView` → `MainViewModel`. O que não depende do resto do
+  app, como teclas, volume e QR code, o `PageMessages` resolve sozinho.
+
 | Pasta | Conteúdo |
 |---|---|
-| `Interface` | `MainWindow` (janela, tela cheia e ligação entre a TV e o celular), `LauncherView` (tela de abertura), `TvView` / `TvViewHandler` (WebView2, envio de teclas e navegação restrita ao YouTube) e `Lang` (textos em português e inglês) |
+| Raiz | `App.xaml` (cores e estilos das telas), `MauiProgram` (montagem do app) e `MauiProgramExtensions` (registros na injeção de dependência) |
+| `Views` | `MainWindow` (janela), `MainPage` e `LauncherView` (telas em XAML) e `TvView` (controle que mostra a TV) |
+| `ViewModels` | `MainViewModel` (ordem de abertura e pedidos da TV) e `LauncherViewModel` (estado da tela de abertura) |
+| `Handlers` | `TvViewHandler` (o `TvView` no Windows: WebView2 e navegação restrita ao YouTube), `PageMessages` (mensagens trocadas com a página) e `TvKeys` (envio de teclas) |
 | `Web` | `inject.js` (controle, mouse, atalhos, painel de ajuda e estado do vídeo) e `offline.html` |
-| `Celular` | `DialServer` (descoberta e pareamento, DIAL) e `Firewall` (regras criadas a pedido) |
-| `Links` | `Links` (leitura dos links do YouTube) e `Browser` (repasse dos demais ao navegador) |
-| `Sistema` | `Updater` (atualização pelo GitHub), `MediaCard` / `AudioIdentity` (cartão de mídia e mixer do Windows), `AppPaths` (pasta de dados) e `Native` (funções do Windows) |
+| `Celular` | `DialServer` (descoberta e pareamento, DIAL), `Firewall` (regras criadas a pedido) e `PhoneControl` (liga o servidor e atende os pedidos do celular) |
+| `Links` | `Links` (leitura dos links do YouTube), `Browser` (repasse dos demais ao navegador) e `ShareCode` (link e QR code para compartilhar) |
+| `Sistema` | `Updater` e `UpdateFlow` (atualização pelo GitHub e suas etapas), `ITvPlayer` / `TvPlayer` (pedidos do app à TV), `IAppWindow` / `AppWindow` (tela cheia e vinda para a frente), `Lang` (textos em português e inglês), `MediaCard` / `AudioIdentity` (cartão de mídia e mixer do Windows), `AppPaths` (pasta de dados) e `Native` (funções do Windows) |
 | `Platforms/Windows` | Entrada do app, links recebidos e instância única |
 | `instalador`, `scripts` | Script do Inno Setup, geração do instalador e liberação do firewall |
 

@@ -3,14 +3,28 @@ using System.Text.Json;
 using Microsoft.Maui.Handlers;
 using Microsoft.UI.Xaml;
 using Microsoft.Web.WebView2.Core;
-using QRCoder;
 using WebView2 = Microsoft.UI.Xaml.Controls.WebView2;
 
 namespace Telona;
 
 /// <summary>Implementa o <see cref="TvView"/> com o WebView2 nativo do Windows.</summary>
-public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
+public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommands)
 {
+    public static readonly IPropertyMapper<TvView, TvViewHandler> TvMapper = new PropertyMapper<TvView, TvViewHandler>(ViewMapper)
+    {
+        [nameof(TvView.IsActive)] = (handler, view) => { if (view.IsActive) handler.Start(); },
+    };
+
+    public static readonly CommandMapper<TvView, TvViewHandler> TvCommands = new(ViewCommandMapper)
+    {
+        [nameof(ITvPlayer.GoToTv)] = (handler, _, query) => handler.GoToTv((string?)query),
+        [nameof(ITvPlayer.OpenLink)] = (handler, _, query) => handler.OpenLink((string)query!),
+        [nameof(ITvPlayer.Pause)] = (handler, _, _) => handler.SendMedia("pause", null),
+        [nameof(ITvPlayer.ShowToast)] = (handler, _, text) => handler._messages?.SendToast((string)text!),
+        [nameof(ITvPlayer.RefreshStatus)] = (handler, _, _) => handler._messages?.SendStatus(),
+        [nameof(ITvPlayer.FocusTv)] = (handler, _, _) => handler.FocusTv(),
+    };
+
     private const string TvUrl = "https://www.youtube.com/tv";
 
     // youtube.com/tv só entrega a interface de TV para navegadores que se identificam como TV.
@@ -19,7 +33,8 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
         "Mozilla/5.0 (PS4; Leanback Shell) Cobalt/26.lts.0-qa; compatible; Telona/0.1";
 
     private readonly AudioIdentity _audio = new();
-    private bool _ready;
+    private bool _started;
+    private PageMessages? _messages; // null até o navegador estar pronto
     private bool _showingOffline;
     private string? _pendingQuery; // pedido do celular que chegou antes de o navegador estar pronto
 
@@ -31,21 +46,25 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
 
     protected override WebView2 CreatePlatformView() => new() { DefaultBackgroundColor = Microsoft.UI.Colors.Black };
 
-    protected override async void ConnectHandler(WebView2 platformView)
+    private DialServer Dial => MauiContext!.Services.GetRequiredService<DialServer>();
+
+    private async void Start()
     {
-        base.ConnectHandler(platformView);
-        try { await StartAsync(platformView); }
+        if (_started) return;
+        _started = true;
+        try { await StartAsync(PlatformView); }
         catch (Exception ex)
         {
             if (VirtualView?.Window?.Page is { } page)
                 await page.DisplayAlertAsync("Telona", Lang.T("Não foi possível iniciar o WebView2 (Microsoft Edge WebView2 Runtime).",
                     "WebView2 (Microsoft Edge WebView2 Runtime) could not start.") + "\n\n" + ex.Message, Lang.T("Fechar", "Close"));
-            VirtualView?.RequestExit();
+            VirtualView?.ExitCommand?.Execute(null);
         }
     }
 
     protected override void DisconnectHandler(WebView2 platformView)
     {
+        _messages = null;
         _audio.Dispose();
         platformView.Close();
         base.DisconnectHandler(platformView);
@@ -53,8 +72,8 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
 
     private async Task StartAsync(WebView2 web)
     {
-        var dial = VirtualView.Dial;
-        var env = await CoreWebView2Environment.CreateWithOptionsAsync(null, VirtualView.ProfileDir,
+        var dial = Dial;
+        var env = await CoreWebView2Environment.CreateWithOptionsAsync(null, Path.Combine(AppPaths.Data, "WebView2"),
             new CoreWebView2EnvironmentOptions
             {
                 // HardwareMediaKeyHandling: cartão e teclas de mídia do WebView2; quem cuida disso é o MediaCard.
@@ -79,7 +98,7 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
         UpdateAudio();
         core.IsDocumentPlayingAudioChanged += (_, _) => _audio.ApplyNow();
 
-        core.WindowCloseRequested += (_, _) => VirtualView?.RequestExit(); // opção "Sair" do próprio YouTube
+        core.WindowCloseRequested += (_, _) => VirtualView?.ExitCommand?.Execute(null); // opção "Sair" do próprio YouTube
         core.NewWindowRequested += (_, e) => e.Handled = true;
         core.NavigationStarting += OnNavigationStarting;
         core.NavigationCompleted += OnNavigationCompleted;
@@ -90,16 +109,22 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
         await core.AddScriptToExecuteOnDocumentCreatedAsync(Resource("inject.js")
             .Replace("\"__CONFIG__\"", JsonSerializer.Serialize(new { deviceName = dial.FriendlyName, portuguese = Lang.Portuguese })));
 
-        _ready = true;
+        var window = (Microsoft.UI.Xaml.Window)VirtualView.Window.Handler!.PlatformView!;
+        var media = new MediaCard(WinRT.Interop.WindowNative.GetWindowHandle(window),
+            (name, value) => web.DispatcherQueue.TryEnqueue(() => SendMedia(name, value)));
+
+        _messages = new PageMessages(core, VirtualView, dial, media);
+        _messages.RetryRequested += () => GoToTv();
+        _messages.LinkFailed += () => GoToTv(_link);
         GoToTv(_pendingQuery);
         FocusTv();
     }
 
-    public void FocusTv() => PlatformView?.Focus(FocusState.Programmatic);
+    private void FocusTv() => PlatformView?.Focus(FocusState.Programmatic);
 
-    public void GoToTv(string? query = null)
+    private void GoToTv(string? query = null)
     {
-        if (!_ready || Core is null) { _pendingQuery = query; return; }
+        if (_messages is null || Core is null) { _pendingQuery = query; return; }
         var url = $"{TvUrl}?additionalDataUrl={Uri.EscapeDataString(DialServer.DialDataUrl)}";
         if (!string.IsNullOrEmpty(query)) url += "&" + query;
         Core.Navigate(url);
@@ -109,7 +134,7 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
     /// Abre um link dentro da página já carregada (inject.js). Com o vídeo no endereço, o YouTube recomeçaria
     /// e perguntaria de novo quem está assistindo.
     /// </summary>
-    public void OpenLink(string query)
+    private void OpenLink(string query)
     {
         _link = query;
         _linkWaiting = true;
@@ -118,20 +143,14 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
 
     private void SendLink()
     {
-        if (!_linkWaiting || !_pageLoaded || _showingOffline || Core is not { } core) return;
+        if (!_linkWaiting || !_pageLoaded || _showingOffline || _messages is null) return;
         _linkWaiting = false;
-        core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "open", query = _link }));
+        _messages.SendLink(_link);
     }
 
-    /// <summary>Botão do cartão de mídia do Windows; quem executa é a página (inject.js).</summary>
-    public void MediaCommand(string name, double? value)
+    private void SendMedia(string name, double? value)
     {
-        if (_ready && !_showingOffline) Core?.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "media", name, value }));
-    }
-
-    public void ShowToast(string text)
-    {
-        if (_ready) Core?.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "toast", text }));
+        if (!_showingOffline) _messages?.SendMedia(name, value);
     }
 
     private static bool IsYouTube(string? uri) =>
@@ -151,7 +170,7 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
         if (e.IsSuccess)
         {
             _pageLoaded = true;
-            VirtualView?.NotifyPageLoaded();
+            VirtualView?.PageLoadedCommand?.Execute(null);
             SendLink();
         }
         if (e.IsSuccess || _showingOffline || e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled) return;
@@ -167,91 +186,7 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
     private async void OnWebMessage(CoreWebView2 sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
         if (!_showingOffline && !IsYouTube(e.Source)) return;
-        try
-        {
-            using var doc = JsonDocument.Parse(e.WebMessageAsJson);
-            var msg = doc.RootElement;
-            switch (msg.GetProperty("type").GetString())
-            {
-                case "key":
-                    await SendKeyAsync(msg.GetProperty("key").GetString()!, msg.GetProperty("phase").GetString()!);
-                    break;
-                case "volumeUp": Native.TapKey(Native.VolumeUp); break;
-                case "volumeDown": Native.TapKey(Native.VolumeDown); break;
-                case "mute": Native.TapKey(Native.VolumeMute); break;
-                case "fullscreen": VirtualView?.RequestFullscreen(); break;
-                case "share": await ShareAsync(sender, Text(msg, "video"), Text(msg, "list")); break;
-                case "media": VirtualView?.UpdateMedia(msg.GetProperty("state")); break;
-                case "status": SendStatus(); break;
-                case "allowPhone": VirtualView?.RequestPhone(); break;
-                case "autoUpdate": Updater.AutoCheck = !Updater.AutoCheck; SendStatus(); break;
-                case "checkUpdate": VirtualView?.RequestUpdateCheck(); break;
-                case "openFailed": GoToTv(_link); break;
-                case "defaultApp": Browser.OpenDefaultAppSettings(); break;
-                case "restoreBrowser": Browser.OpenRestoreSettings(); break;
-                case "retry": GoToTv(); break;
-                case "exit": VirtualView?.RequestExit(); break;
-            }
-        }
-        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException
-                                       or System.Runtime.InteropServices.COMException)
-        {
-            // Mensagem malformada ou página trocando no meio do comando: ignorar.
-        }
-    }
-
-    private static string? Text(JsonElement msg, string name) =>
-        msg.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
-
-    /// <summary>Situação do celular, dos links e das atualizações, para o painel de ajuda; a dos links pode mudar no Windows a qualquer momento.</summary>
-    public void SendStatus()
-    {
-        if (!_ready || Core is not { } core || VirtualView is null) return;
-        Browser.RememberDefault();
-        core.PostWebMessageAsJson(JsonSerializer.Serialize(new
-        {
-            type = "status",
-            phone = VirtualView.Dial.IsRunning ? "on" : Firewall.IsAllowed ? "failed" : "blocked",
-            links = new { available = Browser.CanBeDefault, active = Browser.IsDefault, browser = Browser.FallbackName },
-            updates = new { available = Updater.IsInstalled, auto = Updater.AutoCheck, version = Updater.Current.ToString() },
-        }));
-    }
-
-    /// <summary>Copia o link e devolve à página o QR code, uma linha de 0 e 1 por fileira.</summary>
-    private static async Task ShareAsync(CoreWebView2 core, string? video, string? list)
-    {
-        if (Links.ToShareUrl(video, list) is not { } url) return;
-        var copied = true;
-        try { await Clipboard.Default.SetTextAsync(url); }
-        catch (System.Runtime.InteropServices.COMException) { copied = false; } // outro programa está usando a área de transferência
-
-        using var generator = new QRCodeGenerator();
-        using var qr = generator.CreateQrCode(url, QRCodeGenerator.ECCLevel.M);
-        var rows = qr.ModuleMatrix.Select(row => string.Concat(row.Cast<bool>().Select(dark => dark ? '1' : '0')));
-        core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "share", url, copied, qr = rows }));
-    }
-
-    private static readonly Dictionary<string, int> Keys = new()
-    {
-        ["ArrowUp"] = 38, ["ArrowDown"] = 40, ["ArrowLeft"] = 37, ["ArrowRight"] = 39,
-        ["Enter"] = 13, ["Escape"] = 27,
-        ["MediaPlayPause"] = 179, ["MediaRewind"] = 227, ["MediaFastForward"] = 228,
-        ["MediaTrackNext"] = 176, ["MediaTrackPrevious"] = 177,
-    };
-
-    /// <summary>Envia a tecla pelo protocolo do navegador, para a página tratá-la como um teclado/controle real.</summary>
-    private async Task SendKeyAsync(string key, string phase)
-    {
-        if (!Keys.TryGetValue(key, out var code)) return;
-        await Core!.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", JsonSerializer.Serialize(new
-        {
-            type = phase == "up" ? "keyUp" : key == "Enter" ? "keyDown" : "rawKeyDown",
-            key,
-            code = key,
-            text = key == "Enter" && phase != "up" ? "\r" : "",
-            windowsVirtualKeyCode = code,
-            autoRepeat = phase == "repeat",
-        }));
+        if (_messages is { } messages) await messages.ReceiveAsync(e.WebMessageAsJson);
     }
 
     // A página publica aqui o identificador da "tela", que o celular usa para reconectar.
@@ -260,7 +195,7 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
         if (e.Request.Method == "POST" && e.Request.Content is { } content)
         {
             using var reader = new StreamReader(content.AsStreamForRead(), Encoding.UTF8);
-            VirtualView?.Dial.SetAdditionalData(reader.ReadToEnd());
+            Dial.SetAdditionalData(reader.ReadToEnd());
         }
         e.Response = sender.Environment.CreateWebResourceResponse(null, 200, "OK",
             "Access-Control-Allow-Origin: https://www.youtube.com\r\n" +

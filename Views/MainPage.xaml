@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:local="clr-namespace:Telona"
+    x:Class="Telona.MainPage"
+    x:DataType="local:MainViewModel"
+    BackgroundColor="Black"
+    Padding="0">
+
+    <Grid
+        BackgroundColor="Black">
+        <local:TvView
+            IsActive="{Binding IsTvActive}"
+            Player="{Binding Player}"
+            PageLoadedCommand="{Binding PageLoadedCommand}"
+            ExitCommand="{Binding ExitCommand}"
+            FullscreenCommand="{Binding ToggleFullscreenCommand}"
+            AllowPhoneCommand="{Binding AllowPhoneCommand}"
+            CheckUpdateCommand="{Binding CheckUpdateCommand}" />
+
+        <local:LauncherView
+            BindingContext="{Binding Launcher}" />
+    </Grid>
+</ContentPage>

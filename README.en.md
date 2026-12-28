@@ -115,8 +115,48 @@ dotnet publish -c Release -o publish
 .\publish\Telona.exe --janela
 ```
 
-This copy does not update itself or offer to open links. Release steps and a code overview are in the
-[Portuguese README](README.md#desenvolvimento). Sign-in data and cookies are stored in `%LOCALAPPDATA%\Telona`.
+This copy does not update itself or offer to open links. To let the phone reach it through the firewall, run
+`scripts/liberar-firewall.ps1` as administrator.
+
+### Releasing a version
+
+1. Increase `ApplicationDisplayVersion` in `Telona.csproj`.
+2. Build `instalador\saida\Telona-<version>-instalador.exe`:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\scripts\gerar-instalador.ps1
+   ```
+
+   On the first run, the script downloads the Inno Setup compiler to `obj`, without installing it.
+3. Create a GitHub release tagged `v<version>` (e.g. `v0.2.0`) and attach the installer without renaming it.
+   Installed copies will then offer that version. Drafts and pre-releases are ignored.
+
+### Code
+
+The app follows MVVM, with XAML views, [CommunityToolkit.Mvvm](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/) and
+dependency injection. Code comments and some folder names are in Portuguese. To follow the flow, start with
+`ViewModels/MainViewModel.cs`: it decides the startup order and what to do with each request from the TV.
+
+The TV is a web page inside WebView2, so requests go through these steps:
+
+- **From the app to the page:** service or view model → `ITvPlayer` → `TvView` → `TvViewHandler` → `PageMessages` → `inject.js`
+- **From the page to the app:** `inject.js` → `PageMessages` → `TvView` command → `MainViewModel`. `PageMessages` handles on its
+  own whatever does not depend on the rest of the app, such as keys, volume and the QR code.
+
+| Folder | Contents |
+|---|---|
+| Root | `App.xaml` (view colors and styles), `MauiProgram` (app setup) and `MauiProgramExtensions` (dependency injection registrations) |
+| `Views` | `MainWindow` (window), `MainPage` and `LauncherView` (XAML views) and `TvView` (the control that shows the TV) |
+| `ViewModels` | `MainViewModel` (startup order and requests from the TV) and `LauncherViewModel` (splash screen state) |
+| `Handlers` | `TvViewHandler` (`TvView` on Windows: WebView2 and navigation restricted to YouTube), `PageMessages` (messages exchanged with the page) and `TvKeys` (sending keys) |
+| `Web` | `inject.js` (gamepad, mouse, shortcuts, help panel and video state) and `offline.html` |
+| `Celular` (phone) | `DialServer` (discovery and pairing, DIAL), `Firewall` (rules created on request) and `PhoneControl` (starts the server and handles requests from the phone) |
+| `Links` | `Links` (parsing YouTube links), `Browser` (passing other links to the browser) and `ShareCode` (link and QR code for sharing) |
+| `Sistema` (system) | `Updater` and `UpdateFlow` (updating from GitHub and its steps), `ITvPlayer` / `TvPlayer` (requests from the app to the TV), `IAppWindow` / `AppWindow` (full screen and bringing the window to the front), `Lang` (Portuguese and English text), `MediaCard` / `AudioIdentity` (Windows media card and volume mixer), `AppPaths` (data folder) and `Native` (Windows functions) |
+| `Platforms/Windows` | App entry point, incoming links and single instance |
+| `instalador` (installer), `scripts` | Inno Setup script, installer build and firewall rules |
+
+Sign-in data and cookies are stored in `%LOCALAPPDATA%\Telona`.
 
 ## License
 

@@ -26,7 +26,7 @@ public partial class App : MauiWinUIApplication
     {
         InitializeComponent();
         ThreadPool.RegisterWaitForSingleObject(_showSignal!, (_, _) =>
-            MainWindow.Current?.Dispatcher.Dispatch(MainWindow.Current.OnOpenedAgain),
+            Microsoft.Maui.Controls.Application.Current?.Dispatcher.Dispatch(() => Services.GetRequiredService<MainViewModel>().OnOpenedAgain()),
             null, Timeout.Infinite, executeOnlyOnce: false);
     }
 

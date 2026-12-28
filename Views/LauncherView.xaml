@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Grid
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:local="clr-namespace:Telona"
+    x:Class="Telona.LauncherView"
+    x:DataType="local:LauncherViewModel"
+    Background="{StaticResource LauncherBackground}">
+
+    <VerticalStackLayout
+        HorizontalOptions="Center"
+        VerticalOptions="Center">
+        <Image
+            Source="logo.png"
+            HeightRequest="190"
+            WidthRequest="190" />
+        <Label
+            Text="Telona"
+            Style="{StaticResource TitleLabel}"
+            Margin="0,-16,0,0" />
+
+        <Border
+            x:Name="Track"
+            Style="{StaticResource ProgressPart}"
+            BackgroundColor="{StaticResource Track}"
+            WidthRequest="460"
+            HorizontalOptions="Center"
+            Margin="0,28,0,20">
+            <!--  O Border não corta o que passa das bordas; o Grid, sim.  -->
+            <Grid
+                IsClippedToBounds="True">
+                <Border
+                    x:Name="Fill"
+                    Style="{StaticResource ProgressPart}"
+                    BackgroundColor="{StaticResource Accent}"
+                    HorizontalOptions="Start" />
+            </Grid>
+        </Border>
+
+        <Label
+            Text="{Binding Status}"
+            Style="{StaticResource StatusLabel}" />
+        <Label
+            Text="{Binding Detail}"
+            Style="{StaticResource DetailLabel}" />
+
+        <!--  Opacity em vez de IsVisible: o espaço do botão fica reservado, e o resto da tela não se move.  -->
+        <Button
+            x:Name="SkipButton"
+            Text="{Binding SkipText}"
+            Command="{Binding SkipCommand}"
+            Style="{StaticResource PillButton}"
+            HorizontalOptions="Center"
+            Margin="0,28,0,0"
+            Opacity="0">
+            <Button.Triggers>
+                <DataTrigger
+                    TargetType="Button"
+                    Binding="{Binding CanSkip}"
+                    Value="True">
+                    <Setter
+                        Property="Opacity"
+                        Value="1" />
+                </DataTrigger>
+            </Button.Triggers>
+        </Button>
+    </VerticalStackLayout>
+
+    <Label
+        Text="{Binding VersionText}"
+        Style="{StaticResource VersionLabel}"
+        HorizontalOptions="End"
+        VerticalOptions="End"
+        Margin="28" />
+</Grid>
