@@ -14,10 +14,21 @@
             IsActive="{Binding IsTvActive}"
             Player="{Binding Player}"
             PageLoadedCommand="{Binding PageLoadedCommand}"
+            LoadFailedCommand="{Binding LoadFailedCommand}"
             ExitCommand="{Binding ExitCommand}"
             FullscreenCommand="{Binding ToggleFullscreenCommand}"
-            AllowPhoneCommand="{Binding AllowPhoneCommand}"
-            CheckUpdateCommand="{Binding CheckUpdateCommand}" />
+            OpenHelpCommand="{Binding Help.OpenCommand}"
+            OpenSettingsCommand="{Binding Settings.OpenCommand}"
+            OverlayKeyCommand="{Binding PressOverlayKeyCommand}" />
+
+        <local:OfflineView
+            BindingContext="{Binding Offline}" />
+
+        <local:SettingsView
+            BindingContext="{Binding Settings}" />
+
+        <local:HelpView
+            BindingContext="{Binding Help}" />
 
         <local:LauncherView
             BindingContext="{Binding Launcher}" />

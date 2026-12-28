@@ -4,13 +4,13 @@
 
 A Windows app that opens YouTube's TV interface (`youtube.com/tv`) in full screen and lets you control it with a gamepad,
 your phone, a keyboard or a mouse. The app and the installer follow the Windows
-language: Portuguese if Windows is in Portuguese, English otherwise.
+language: Portuguese if Windows is in Portuguese, English otherwise. You can change the app's language in [settings](#settings).
 
 ![Searching in the TV interface, open in Telona](docs/en/navegar.jpg)
 
 | Share: point your camera to watch the video on your phone | Help, with all the controls |
 |---|---|
-| ![QR code that opens the video on a phone](docs/en/compartilhar.jpg) | ![Telona help panel](docs/en/ajuda.jpg) |
+| ![QR code that opens the video on a phone](docs/en/compartilhar.jpg) | ![Telona help screen](docs/en/ajuda.jpg) |
 
 > **Notice:** this is a free, independent project, not affiliated with, sponsored by or endorsed by YouTube or Google.
 > YouTube is a trademark of Google LLC, mentioned here only to describe what the app opens.
@@ -35,8 +35,8 @@ update from inside the app, it stays installed for all users and Windows asks fo
 Requires 64-bit Windows 10 (1809 or later) or 11. .NET is bundled, and the installer downloads WebView2 if it is missing.
 
 When it opens, Telona checks GitHub for a new version, verifies its SHA-256 and installs it in the background,
-showing the progress on its own splash screen, then reopens. To skip this check, turn automatic updates off in help (F1) with LB / L1, F6 or the button; the same control turns
-them back on. "Check now" (Y / Triangle or F5, also in help) checks for a new version right away, even with automatic updates
+showing the progress on its own splash screen, then reopens. To skip this check, turn automatic updates off in [settings](#settings) (F2); the same control turns
+them back on. "Check for updates", on the same screen, checks for a new version right away, even with automatic updates
 off. Version 0.1.0 cannot update itself: install the new version over it. Your sign-in is kept.
 
 ## Controls
@@ -54,7 +54,23 @@ Sign in as you would on a TV, with the QR code or the code on screen. To open in
 | Windows volume, mute | LT, RT / L2, R2 | +, - and M | |
 | Full screen / window | View / Share | F or F11 | Top-right button |
 | Help | Start / Options | F1 | Top-right button |
+| Settings | A / X in help | F2 | Top-right button |
 | Quit | X in help | F4 in help | Top-right button |
+
+## Settings
+
+Open them with F2, with A / X in help or with the mouse button. Use the arrows to choose, A or Enter to change and B or Esc to close.
+Changes apply right away.
+
+![Telona settings screen](docs/en/configuracoes.jpg)
+
+- **Version** installed, at the top.
+- **Updates:** turn the check at startup on or off, or check now. Only the installed Telona updates itself.
+- **YouTube links:** open links clicked in Windows in Telona, or go back to your browser. See
+  [how it works](#opening-youtube-links-in-telona).
+- **Theme:** dark (default), light or same as Windows. It applies to Telona's own screens: splash, settings, help, sharing and
+  messages. YouTube's TV interface has no light mode.
+- **Language:** same as Windows (default), Portuguese or English. It applies to Telona's own screens, not to YouTube.
 
 ## Phone
 
@@ -99,11 +115,11 @@ The first two ways do not change any default app.
   Telona has to become the default app for **all** HTTP/HTTPS links. It opens YouTube videos and passes everything else,
   unchanged, to your previous browser; it does not store those links or send them anywhere. Links clicked inside a browser
   stay there.
-  1. In Telona, open help (F1), check which browser will receive the other links and click
-     "Turn on in Windows Settings". You do not need to have checked the option in the installer.
+  1. In Telona, open [settings](#settings) (F2), check which browser will receive the other links and click
+     "Turn on in Windows". You do not need to have checked the option in the installer.
   2. In Windows Settings, choose Telona for HTTP and HTTPS.
 
-  To undo it, open help (F1), click "Restore default browser" and confirm in Windows Settings, which does not let an app make
+  To undo it, open settings (F2), choose "Restore default browser" and confirm in Windows Settings, which does not let an app make
   this change by itself. Do this before uninstalling Telona.
 
 ## Development
@@ -143,16 +159,19 @@ The TV is a web page inside WebView2, so requests go through these steps:
 - **From the page to the app:** `inject.js` → `PageMessages` → `TvView` command → `MainViewModel`. `PageMessages` handles on its
   own whatever does not depend on the rest of the app, such as keys, volume and the QR code.
 
+The page reads the gamepad, so it always keeps the focus. While help, settings or the no-connection notice is open, it passes the
+keys on to `MainViewModel`, which hands them to the view in front.
+
 | Folder | Contents |
 |---|---|
 | Root | `App.xaml` (view colors and styles), `MauiProgram` (app setup) and `MauiProgramExtensions` (dependency injection registrations) |
-| `Views` | `MainWindow` (window), `MainPage` and `LauncherView` (XAML views) and `TvView` (the control that shows the TV) |
-| `ViewModels` | `MainViewModel` (startup order and requests from the TV) and `LauncherViewModel` (splash screen state) |
+| `Views` | `MainWindow` (window), `MainPage`, `LauncherView` (splash), `HelpView`, `SettingsView` and `OfflineView` (XAML views), `OverlayView` (base for the views shown over the TV) and `TvView` (the control that shows the TV) |
+| `ViewModels` | `MainViewModel` (startup order and requests from the TV), `LauncherViewModel` (splash screen state), `HelpViewModel` (help), `SettingsViewModel` / `SettingRow` (settings), `OfflineViewModel` (no connection) and `OverlayViewModel` (base for those last three) |
 | `Handlers` | `TvViewHandler` (`TvView` on Windows: WebView2 and navigation restricted to YouTube), `PageMessages` (messages exchanged with the page) and `TvKeys` (sending keys) |
-| `Web` | `inject.js` (gamepad, mouse, shortcuts, help panel and video state) and `offline.html` |
+| `Web` | `inject.js` (gamepad, mouse, shortcuts, share panel, notices and video state) |
 | `Celular` (phone) | `DialServer` (discovery and pairing, DIAL), `Firewall` (rules created on request) and `PhoneControl` (starts the server and handles requests from the phone) |
 | `Links` | `Links` (parsing YouTube links), `Browser` (passing other links to the browser) and `ShareCode` (link and QR code for sharing) |
-| `Sistema` (system) | `Updater` and `UpdateFlow` (updating from GitHub and its steps), `ITvPlayer` / `TvPlayer` (requests from the app to the TV), `IAppWindow` / `AppWindow` (full screen and bringing the window to the front), `Lang` (Portuguese and English text), `MediaCard` / `AudioIdentity` (Windows media card and volume mixer), `AppPaths` (data folder) and `Native` (Windows functions) |
+| `Sistema` (system) | `Updater` and `UpdateFlow` (updating from GitHub and its steps), `ITvPlayer` / `TvPlayer` (requests from the app to the TV), `IAppWindow` / `AppWindow` (full screen and bringing the window to the front), `AppSettings` (chosen theme and language), `Lang` (Portuguese and English text), `MediaCard` / `AudioIdentity` (Windows media card and volume mixer), `AppPaths` (data folder) and `Native` (Windows functions) |
 | `Platforms/Windows` | App entry point, incoming links and single instance |
 | `instalador` (installer), `scripts` | Inno Setup script, installer build and firewall rules |
 

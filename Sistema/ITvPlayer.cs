@@ -12,8 +12,11 @@ public interface ITvPlayer
     void Pause();
     void ShowToast(string text);
 
-    /// <summary>Atualiza o painel de ajuda.</summary>
-    void RefreshStatus();
+    /// <summary>Aplica o tema e o idioma escolhidos ao que o Telona desenha na página.</summary>
+    void ApplySettings();
+
+    /// <summary>Com uma tela do app por cima, a página repassa as teclas em vez de usá-las.</summary>
+    void SetOverlayOpen(bool open);
 
     void FocusTv();
 }

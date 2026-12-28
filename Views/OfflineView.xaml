@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--  Em volta do cartão, o mouse chega à página: os botões e os avisos dela continuam valendo.  -->
+<local:OverlayView
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:local="clr-namespace:Telona"
+    x:Class="Telona.OfflineView"
+    x:DataType="local:OfflineViewModel"
+    InputTransparent="True"
+    CascadeInputTransparent="False"
+    IsVisible="{Binding IsOpen}">
+    <Border
+        Style="{StaticResource Card}"
+        Padding="48,36"
+        HorizontalOptions="Center"
+        VerticalOptions="Center">
+        <Border.GestureRecognizers>
+            <TapGestureRecognizer
+                Command="{Binding KeepFocusCommand}" />
+        </Border.GestureRecognizers>
+        <VerticalStackLayout
+            Spacing="8">
+            <Label
+                Text="{Binding Title}"
+                Style="{StaticResource HeadingLabel}"
+                HorizontalOptions="Center" />
+            <Label
+                Text="{Binding Text}"
+                Style="{StaticResource DetailLabel}" />
+            <Border
+                Style="{StaticResource Chip}"
+                HorizontalOptions="Center"
+                Margin="0,20,0,0">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer
+                        Command="{Binding RetryCommand}" />
+                </Border.GestureRecognizers>
+                <Label
+                    Text="{Binding RetryText}"
+                    Style="{StaticResource ChipLabel}" />
+            </Border>
+        </VerticalStackLayout>
+    </Border>
+</local:OverlayView>

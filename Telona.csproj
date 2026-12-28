@@ -21,7 +21,7 @@
 
     <ApplicationTitle>Telona</ApplicationTitle>
     <ApplicationId>br.telona.app</ApplicationId>
-    <ApplicationDisplayVersion>0.3.3</ApplicationDisplayVersion>
+    <ApplicationDisplayVersion>0.4.0</ApplicationDisplayVersion>
     <ApplicationVersion>8</ApplicationVersion>
     <Version>$(ApplicationDisplayVersion)</Version>
     <!-- Onde o app procura versões novas; pode ser trocado na compilação para testar a atualização. -->
@@ -29,10 +29,9 @@
   </PropertyGroup>
   <ItemGroup>
     <MauiIcon Include="Resources\AppIcon\appicon.svg" Color="#0F0F0F" />
-    <MauiImage Include="Resources\Images\logo.svg" BaseSize="456,456" />
+    <MauiImage Include="Resources\Images\*.svg" BaseSize="456,456" />
     <AssemblyMetadata Include="UpdateFeed" Value="$(UpdateFeed)" />
     <EmbeddedResource Include="Web\inject.js" LogicalName="inject.js" />
-    <EmbeddedResource Include="Web\offline.html" LogicalName="offline.html" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <PackageReference Include="QRCoder" Version="1.10.0" />

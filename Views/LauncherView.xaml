@@ -5,13 +5,13 @@
     xmlns:local="clr-namespace:Telona"
     x:Class="Telona.LauncherView"
     x:DataType="local:LauncherViewModel"
-    Background="{StaticResource LauncherBackground}">
+    Background="{AppThemeBinding Light={StaticResource LauncherBackgroundLight}, Dark={StaticResource LauncherBackground}}">
 
     <VerticalStackLayout
         HorizontalOptions="Center"
         VerticalOptions="Center">
         <Image
-            Source="logo.png"
+            Source="{AppThemeBinding Light=logo_light.png, Dark=logo.png}"
             HeightRequest="190"
             WidthRequest="190" />
         <Label
@@ -22,7 +22,7 @@
         <Border
             x:Name="Track"
             Style="{StaticResource ProgressPart}"
-            BackgroundColor="{StaticResource Track}"
+            BackgroundColor="{AppThemeBinding Light={StaticResource TrackLight}, Dark={StaticResource Track}}"
             WidthRequest="460"
             HorizontalOptions="Center"
             Margin="0,28,0,20">
@@ -32,7 +32,7 @@
                 <Border
                     x:Name="Fill"
                     Style="{StaticResource ProgressPart}"
-                    BackgroundColor="{StaticResource Accent}"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource Accent}}"
                     HorizontalOptions="Start" />
             </Grid>
         </Border>

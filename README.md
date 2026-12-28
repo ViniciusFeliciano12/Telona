@@ -4,13 +4,13 @@
 
 Aplicativo de Windows que abre a interface de TV do YouTube (`youtube.com/tv`) em tela cheia e
 permite controlá-la com joystick, celular ou teclado. O app e o instalador seguem o idioma do Windows: português ou, nos
-demais, inglês.
+demais, inglês. No app, dá para trocar o idioma nas [configurações](#configurações).
 
 ![Busca na interface de TV, aberta no Telona](docs/navegar.jpg)
 
 | Compartilhar: aponte a câmera e veja o vídeo no celular | Ajuda, com todos os controles |
 |---|---|
-| ![QR code para abrir o vídeo no celular](docs/compartilhar.jpg) | ![Painel de ajuda do Telona](docs/ajuda.jpg) |
+| ![QR code para abrir o vídeo no celular](docs/compartilhar.jpg) | ![Tela de ajuda do Telona](docs/ajuda.jpg) |
 
 > **Aviso:** projeto independente e gratuito, sem vínculo, patrocínio ou aprovação do YouTube ou do Google.
 > YouTube é marca registrada do Google LLC, citada aqui apenas para descrever o que o app abre.
@@ -42,9 +42,9 @@ Ao abrir, o Telona procura uma versão nova no GitHub. Se houver, ele baixa, con
 instala em segundo plano, com o progresso na própria tela de abertura, e reabre já atualizado. Sem internet, com "Agora não"
 ou se algo falhar, ele abre a versão atual e tenta de novo na próxima vez.
 
-Para abrir sem essa busca, desative as atualizações automáticas na ajuda (F1): LB / L1 no controle, F6 no teclado ou o botão
-com o mouse. O Telona passa a ir direto para a TV até você ativá-las de novo. "Buscar agora" (Y / Triângulo ou F5, também na
-ajuda) procura e instala uma versão nova na hora, com a busca automática ligada ou não.
+Para abrir sem essa busca, desative as atualizações automáticas nas [configurações](#configurações) (F2). O Telona
+passa a ir direto para a TV até você ativá-las de novo. "Buscar atualização", na mesma tela, procura e instala uma versão nova na
+hora, com a busca automática ligada ou não.
 
 A versão 0.1.0 ainda não se atualiza sozinha: baixe o instalador novo e instale por cima. O login é mantido.
 
@@ -65,9 +65,25 @@ O login é feito como numa TV: pelo QR code ou código mostrado na tela.
 | Volume do Windows, mudo | LT, RT / L2, R2 | +, - e M | |
 | Tela cheia / janela | View / Share | F ou F11 | Botão no canto superior direito |
 | Ajuda | Start / Options | F1 | Botão no canto superior direito |
+| Configurações | A / X dentro da ajuda | F2 | Botão no canto superior direito |
 | Sair | X dentro da ajuda | F4 dentro da ajuda | Botão no canto superior direito |
 
 Os botões do mouse aparecem no canto da tela quando ele se move. Na busca, letras e Backspace vão para o texto.
+
+## Configurações
+
+Abra com F2, com A / X dentro da ajuda ou pelo botão do mouse. Use as setas para escolher, A ou Enter para mudar e B ou Esc para
+fechar. As mudanças valem na hora.
+
+![Tela de configurações do Telona](docs/configuracoes.jpg)
+
+- **Versão** instalada, no alto da tela.
+- **Atualizações:** ligar ou desligar a busca ao abrir, ou buscar agora. Só o Telona instalado se atualiza.
+- **Links do YouTube:** abrir no Telona os links clicados no Windows, ou voltar ao navegador. Veja
+  [como funciona](#por-qualquer-link-clicado-no-windows-experimental).
+- **Tema:** noturno (padrão), claro ou igual ao Windows. Vale para as telas do Telona: abertura, configurações, ajuda,
+  compartilhar e avisos. A interface de TV do YouTube não tem modo claro.
+- **Idioma:** igual ao Windows (padrão), português ou inglês. Vale para as telas do Telona, não para o YouTube.
 
 ## Compartilhar
 
@@ -101,7 +117,7 @@ Vem desativado. O Windows não permite escolher um app só para os links do YouT
 de **todos** os links: ele abre os do YouTube e repassa os demais ao navegador que era o padrão. Se esse navegador
 não existir mais, usa outro que esteja instalado.
 
-1. No Telona, abra a ajuda (F1), confira qual navegador receberá os outros links e clique em "Ativar nas Configurações do Windows".
+1. No Telona, abra as [configurações](#configurações) (F2), confira qual navegador receberá os outros links e escolha "Ativar no Windows".
    Não é preciso ter marcado a opção no instalador.
 2. Na tela do Windows, escolha o Telona para HTTP e HTTPS.
 
@@ -109,7 +125,7 @@ Os outros links seguem para o navegador sem alteração; o Telona não os guarda
 
 Vale para links clicados em outros programas (WhatsApp, Discord, e-mail). Um link clicado dentro do navegador continua nele.
 
-**Para desfazer:** na ajuda (F1), clique em "Restaurar navegador padrão" e, na tela do Windows, em "Definir padrão". O Windows
+**Para desfazer:** nas configurações (F2), escolha "Restaurar navegador padrão" e, na tela do Windows, em "Definir padrão". O Windows
 não deixa um app fazer essa troca sozinho. No Windows 10, escolha o navegador na lista que se abre. Faça isso antes de
 desinstalar o Telona.
 
@@ -184,16 +200,19 @@ A TV é uma página web dentro do WebView2, então os pedidos passam por estas e
 - **Da página para o app:** `inject.js` → `PageMessages` → comando do `TvView` → `MainViewModel`. O que não depende do resto do
   app, como teclas, volume e QR code, o `PageMessages` resolve sozinho.
 
+A página lê o controle e por isso fica sempre com o foco. Com a ajuda, as configurações ou o aviso de falta de conexão abertos, ela
+repassa as teclas ao `MainViewModel`, que as entrega à tela da frente.
+
 | Pasta | Conteúdo |
 |---|---|
 | Raiz | `App.xaml` (cores e estilos das telas), `MauiProgram` (montagem do app) e `MauiProgramExtensions` (registros na injeção de dependência) |
-| `Views` | `MainWindow` (janela), `MainPage` e `LauncherView` (telas em XAML) e `TvView` (controle que mostra a TV) |
-| `ViewModels` | `MainViewModel` (ordem de abertura e pedidos da TV) e `LauncherViewModel` (estado da tela de abertura) |
+| `Views` | `MainWindow` (janela), `MainPage`, `LauncherView` (abertura), `HelpView`, `SettingsView` e `OfflineView` (telas em XAML), `OverlayView` (base das telas por cima da TV) e `TvView` (controle que mostra a TV) |
+| `ViewModels` | `MainViewModel` (ordem de abertura e pedidos da TV), `LauncherViewModel` (estado da tela de abertura), `HelpViewModel` (ajuda), `SettingsViewModel` / `SettingRow` (configurações), `OfflineViewModel` (falta de conexão) e `OverlayViewModel` (base dos três últimos) |
 | `Handlers` | `TvViewHandler` (o `TvView` no Windows: WebView2 e navegação restrita ao YouTube), `PageMessages` (mensagens trocadas com a página) e `TvKeys` (envio de teclas) |
-| `Web` | `inject.js` (controle, mouse, atalhos, painel de ajuda e estado do vídeo) e `offline.html` |
+| `Web` | `inject.js` (controle, mouse, atalhos, painel de compartilhar, avisos e estado do vídeo) |
 | `Celular` | `DialServer` (descoberta e pareamento, DIAL), `Firewall` (regras criadas a pedido) e `PhoneControl` (liga o servidor e atende os pedidos do celular) |
 | `Links` | `Links` (leitura dos links do YouTube), `Browser` (repasse dos demais ao navegador) e `ShareCode` (link e QR code para compartilhar) |
-| `Sistema` | `Updater` e `UpdateFlow` (atualização pelo GitHub e suas etapas), `ITvPlayer` / `TvPlayer` (pedidos do app à TV), `IAppWindow` / `AppWindow` (tela cheia e vinda para a frente), `Lang` (textos em português e inglês), `MediaCard` / `AudioIdentity` (cartão de mídia e mixer do Windows), `AppPaths` (pasta de dados) e `Native` (funções do Windows) |
+| `Sistema` | `Updater` e `UpdateFlow` (atualização pelo GitHub e suas etapas), `ITvPlayer` / `TvPlayer` (pedidos do app à TV), `IAppWindow` / `AppWindow` (tela cheia e vinda para a frente), `AppSettings` (tema e idioma escolhidos), `Lang` (textos em português e inglês), `MediaCard` / `AudioIdentity` (cartão de mídia e mixer do Windows), `AppPaths` (pasta de dados) e `Native` (funções do Windows) |
 | `Platforms/Windows` | Entrada do app, links recebidos e instância única |
 | `instalador`, `scripts` | Script do Inno Setup, geração do instalador e liberação do firewall |
 

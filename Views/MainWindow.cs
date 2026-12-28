@@ -15,8 +15,11 @@ public class MainWindow : Window
         Title = "Telona";
         Width = 1280;
         Height = 720;
+        // Escura como o YouTube logo abaixo dela, em qualquer tema.
+        TitleBar = new TitleBar { Title = Title, BackgroundColor = Color.FromArgb("#202020"), ForegroundColor = Colors.White, HeightRequest = 32 };
 
         Activated += OnFirstActivated;
+        Activated += (_, _) => model.Settings.RefreshIfOpen();
         Destroying += (_, _) => dial.Dispose();
     }
 
@@ -31,8 +34,19 @@ public class MainWindow : Window
         window.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, async () =>
         {
             window.ExtendsContentIntoTitleBar = false;
+            LightenTitleButtons(window);
+            // Depois do MAUI, que os repinta ao trocar o tema.
+            if (window.Content is Microsoft.UI.Xaml.FrameworkElement root)
+                root.ActualThemeChanged += (_, _) => window.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => LightenTitleButtons(window));
             if (!Environment.GetCommandLineArgs().Contains("--janela")) _window.EnterFullscreen();
             await _model.StartAsync();
         });
+    }
+
+    // No tema claro, os botões seriam pretos sobre a barra escura.
+    private static void LightenTitleButtons(Microsoft.UI.Xaml.Window window)
+    {
+        window.AppWindow.TitleBar.ButtonForegroundColor = Microsoft.UI.Colors.White;
+        window.AppWindow.TitleBar.ButtonInactiveForegroundColor = Microsoft.UI.Colors.Gray;
     }
 }

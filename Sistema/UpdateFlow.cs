@@ -27,7 +27,7 @@ public sealed class UpdateFlow(Updater updater, LauncherViewModel launcher, ITvP
         }
     }
 
-    /// <summary>Busca pedida na ajuda, com a TV aberta. Vale mesmo com a busca automática desligada.</summary>
+    /// <summary>Busca pedida nas configurações, com a TV aberta. Vale mesmo com a busca automática desligada.</summary>
     public async Task<bool> RunNowAsync()
     {
         if (!Updater.IsInstalled || launcher.IsOpen) return false;

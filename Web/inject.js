@@ -29,7 +29,7 @@
     6: { action: 'volumeDown', repeat: true }, // LT / L2
     7: { action: 'volumeUp', repeat: true },   // RT / R2
     8: { action: 'fullscreen' }, // View / Share
-    9: { action: 'panel' },      // Menu / Options
+    9: { action: 'help' },       // Menu / Options
     12: key('ArrowUp'), 13: key('ArrowDown'), 14: key('ArrowLeft'), 15: key('ArrowRight'),
   };
 
@@ -52,12 +52,10 @@
 
   function fire(i, phase) {
     const b = BUTTONS[i];
-    if (panel && phase !== 'up') {
-      if (phase === 'down' && (i === 1 || i === 9 || (i === 3 && panel === sharePanel))) closePanel();
-      else if (phase === 'down' && i === 2 && panel !== sharePanel) send('exit');
-      else if (phase === 'down' && i === 3 && updatesReady()) send('checkUpdate');
-      else if (phase === 'down' && i === 4 && updatesReady()) send('autoUpdate');
-      else if (phase === 'down' && i === 5 && phoneBlocked()) send('allowPhone');
+    if (phase !== 'up' && (overlayOpen || panel)) {
+      if (i === 8) { if (phase === 'down') send('fullscreen'); }
+      else if (overlayOpen) { if (OVERLAY_BUTTONS[i] && (phase === 'down' || i >= 12)) overlayKey(OVERLAY_BUTTONS[i]); }
+      else if (phase === 'down' && (i === 1 || i === 3 || i === 9)) closePanel();
       return;
     }
     if (b.key) {
@@ -66,7 +64,6 @@
       send('key', { key: b.key, phase });
     }
     else if (phase === 'up' || (phase === 'repeat' && !b.repeat)) return;
-    else if (b.action === 'panel') togglePanel();
     else if (b.action === 'share') share();
     else send(b.action);
   }
@@ -80,7 +77,14 @@
     }
   }, 16);
 
-  // --- Painel de ajuda e avisos ------------------------------------------
+  // --- Telas do app -------------------------------------------------------
+  // Ajuda, configurações e falta de conexão são do app, por cima da página. O foco continua aqui,
+  // e as teclas são repassadas; os botões do controle vão como a tecla equivalente.
+  let overlayOpen = false;
+  const OVERLAY_BUTTONS = { 0: 'Enter', 1: 'Escape', 2: 'F4', 5: 'F7', 9: 'F1', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' };
+  const overlayKey = (k) => { if (/^(Arrow(Up|Down|Left|Right)|Enter|Escape|F[1247])$/.test(k)) send('overlayKey', { key: k }); };
+
+  // --- Painel de compartilhar e avisos -------------------------------------
   // Só createElement/textContent: a página exige Trusted Types para innerHTML.
   const el = (tag, style, ...children) => {
     const n = document.createElement(tag);
@@ -88,101 +92,20 @@
     n.append(...children);
     return n;
   };
-  const FONT = 'font-family:"Segoe UI",sans-serif;color:#f1f1f1;';
-  let panel = null, sharePanel = null, linksBox = null, updatesBox = null, phoneBox = null, toastEl = null;
+  const FONT = 'font-family:"Segoe UI",sans-serif;color:var(--telona-text);';
+  let panel = null, toastEl = null;
 
   function toast(text) {
     if (!document.body) return;
     toastEl?.remove();
     const t = toastEl = el('div', FONT + 'position:fixed;z-index:2147483647;' + (panel ? 'top:1.5vh' : 'bottom:5vh') + ';left:50%;transform:translateX(-50%);' +
-      'background:#282828;padding:1.6vh 3vh;border-radius:1.2vh;font-size:2.4vh', text);
+      'background:var(--telona-toast);padding:1.6vh 3vh;border-radius:1.2vh;font-size:2.4vh', text);
     document.body.append(t);
     setTimeout(() => t.remove(), 3500);
   }
 
-  function closePanel() { panel?.remove(); panel = sharePanel = linksBox = updatesBox = phoneBox = null; }
+  function closePanel() { panel?.remove(); panel = null; }
   const OVERLAY = FONT + 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.8);display:grid;place-content:center;font-size:1.8vh';
-
-  function togglePanel() {
-    if (panel) { closePanel(); return; }
-    const row = (k, v) => el('div', 'display:flex;gap:1.5vh;padding:.7vh 0',
-      el('span', 'width:18vh;flex:none;font-weight:600', k), el('span', 'color:#ccc', v));
-    const title = (t) => el('div', 'font-size:3vh;font-weight:600;margin:0 0 1.5vh', t);
-    linksBox = el('div', 'display:none');
-    updatesBox = el('div', 'display:none');
-    phoneBox = el('div', 'color:#ccc;margin:0 0 2vh;line-height:1.5');
-    panel = el('div', OVERLAY,
-      el('div', 'background:#212121;border-radius:2vh;padding:4vh;display:flex;gap:4vh;max-width:92vw;box-sizing:border-box',
-        el('div', '', title(tr('Controle', 'Controller')),
-          row(tr('Direcional / analógico', 'D-pad / left stick'), tr('Navegar', 'Navigate')), row('A', tr('Selecionar (segure: opções)', 'Select (hold: options)')), row('B', tr('Voltar', 'Back')),
-          row('X', tr('Pausar / reproduzir', 'Play / pause')), row('LB · RB', tr('Retroceder · avançar', 'Rewind · fast-forward')), row('LT · RT', 'Volume'),
-          row('Y', tr('Compartilhar o vídeo', 'Share the video')),
-          row('View', tr('Tela cheia / janela', 'Full screen / window')), row('Start', tr('Esta ajuda', 'This help'))),
-        el('div', '', title(tr('Teclado', 'Keyboard')),
-          row(tr('Setas', 'Arrow keys'), tr('Navegar', 'Navigate')), row('Enter', tr('Selecionar (segure: opções)', 'Select (hold: options)')), row('Esc / Backspace', tr('Voltar', 'Back')),
-          row(tr('Espaço / K', 'Space / K'), tr('Pausar / reproduzir', 'Play / pause')), row('+ · − · M', tr('Volume · mudo', 'Volume · mute')), row('C', tr('Compartilhar o vídeo', 'Share the video')),
-          row('F / F11', tr('Tela cheia / janela', 'Full screen / window')), row('F1', tr('Esta ajuda', 'This help'))),
-        el('div', '', title('Mouse'),
-          row(tr('Clique', 'Click'), tr('Selecionar (segure: opções)', 'Select (hold: options)')), row(tr('Botão direito', 'Right-click'), tr('Voltar', 'Back')),
-          row(tr('Roda', 'Wheel'), tr('Navegar na vertical', 'Move up and down')), row(tr('Shift + roda', 'Shift + wheel'), tr('Percorrer a fileira', 'Move along the row'))),
-        el('div', 'width:34vh', title(tr('Celular', 'Phone')),
-          phoneBox,
-          el('p', 'color:#ccc;margin:0;line-height:1.5',
-            tr('Sem depender da rede: aqui, abra Configurações › Vincular com o código da TV; no celular, Transmitir › Vincular com o código da TV.', 'On any network: here, open Settings › Link with TV code; on your phone, Cast › Link with TV code.')))),
-      linksBox, updatesBox,
-      el('div', 'display:flex;gap:2vh;justify-content:center;margin-top:3vh',
-        actButton('panel', tr('Fechar (B / Esc)', 'Close (B / Esc)')), actButton('fullscreen', tr('Tela cheia (View / F11)', 'Full screen (View / F11)')),
-        actButton('exit', tr('Sair do Telona (X / F4)', 'Quit Telona (X / F4)'))));
-    document.body?.append(panel);
-    send('status');
-  }
-
-  function fillBox(box, title, text, ...buttons) {
-    // Sem mudança, não refazer: o clique que devolve o foco à janela perderia o botão no meio.
-    if (box.dataset.state === title + text) return;
-    box.dataset.state = title + text;
-    box.style.cssText = 'background:#212121;border-radius:2vh;padding:2vh 4vh;margin-top:1.5vh;display:flex;gap:2vh;align-items:center;max-width:92vw;box-sizing:border-box';
-    box.replaceChildren(
-      el('div', 'flex:1;width:0',
-        el('div', 'font-size:2.2vh;font-weight:600;margin-bottom:.6vh', title), el('div', 'color:#ccc;line-height:1.5', text)),
-      ...buttons);
-  }
-
-  // Links do YouTube no Telona: recurso opcional, que depende do app padrão escolhido no Windows.
-  function showLinks({ available, active, browser }) {
-    if (!linksBox || !(available || active)) return;
-    fillBox(linksBox, tr(`Links do YouTube no Telona (experimental): ${active ? 'ativado' : 'desativado'}`,
-      `YouTube links in Telona (experimental): ${active ? 'on' : 'off'}`),
-      active
-        ? tr(`O Windows entrega ao Telona todos os links. Os que não são de vídeos do YouTube são repassados ao ${browser}.`,
-          `Windows sends all links to Telona. Those that are not YouTube videos are passed on to ${browser}.`)
-        : tr(`Opcional. O Telona vira o app padrão de todos os links do Windows e repassa ao ${browser} os que não são de vídeos do YouTube.`,
-          `Optional. Telona becomes the default app for all Windows links and passes those that are not YouTube videos on to ${browser}.`),
-      active ? actButton('restoreBrowser', tr('Restaurar navegador padrão', 'Restore default browser')) : actButton('defaultApp', tr('Ativar nas Configurações do Windows', 'Turn on in Windows Settings')));
-  }
-
-  function showPhone(state) {
-    if (!phoneBox || phoneBox.dataset.state === state) return;
-    phoneBox.dataset.state = state;
-    phoneBox.replaceChildren(state === 'on' ? tr(`Na mesma rede, abra o app do YouTube, toque em Transmitir e escolha "${config.deviceName}".`,
-        `On the same network, open the YouTube app, tap Cast and choose "${config.deviceName}".`)
-      : state === 'failed' ? tr('A descoberta automática não pôde ser iniciada neste PC. Use o código da TV abaixo.', 'Automatic discovery could not start on this PC. Use the TV code below.')
-      : tr('Para o celular encontrar este PC, libere o Telona no firewall, só para a rede local. O Windows pede permissão de administrador.', 'To let your phone find this PC, allow Telona through the firewall, for the local network only. Windows asks for administrator permission.'));
-    if (state === 'blocked') phoneBox.append(el('div', 'display:flex;margin-top:1vh', actButton('allowPhone', tr('Liberar celular (RB / F7)', 'Allow phone (RB / F7)'))));
-  }
-  const phoneBlocked = () => phoneBox?.dataset.state === 'blocked';
-
-  function showUpdates({ available, auto, version }) {
-    if (!updatesBox || !available) return;
-    fillBox(updatesBox, tr(`Atualizações automáticas: ${auto ? 'ativadas' : 'desativadas'}`, `Automatic updates: ${auto ? 'on' : 'off'}`),
-      auto ? tr(`Versão ${version}. O Telona procura uma versão nova ao abrir.`, `Version ${version}. Telona checks for a new version when it opens.`)
-        : tr(`Versão ${version}. O Telona abre direto, sem procurar versão nova.`, `Version ${version}. Telona opens right away, without checking for a new version.`),
-      actButton('checkUpdate', tr('Buscar agora (Y / F5)', 'Check now (Y / F5)')), actButton('autoUpdate', (auto ? tr('Desativar', 'Turn off') : tr('Ativar', 'Turn on')) + ' (LB / F6)'));
-  }
-  const updatesReady = () => !!updatesBox?.dataset.state;
-
-  // Ao voltar das Configurações do Windows com a ajuda aberta.
-  window.addEventListener('focus', (e) => { if (e.target === window && linksBox) send('status'); }, true);
 
   // --- Compartilhar -------------------------------------------------------
   // O vídeo selecionado (a miniatura traz o identificador) ou, sem seleção, o que está aberto.
@@ -203,8 +126,9 @@
 
   webview.addEventListener('message', ({ data }) => {
     if (data?.type === 'media') { mediaCommand(data); return; }
-    if (data?.type === 'status') { showPhone(data.phone); showLinks(data.links); showUpdates(data.updates); return; }
     if (data?.type === 'open') { openLink(data.query); return; }
+    if (data?.type === 'overlayOpen') { overlayOpen = data.open; if (overlayOpen) closePanel(); return; }
+    if (data?.type === 'appearance') { Object.assign(config, { portuguese: data.portuguese, light: data.light }); applyAppearance(); return; }
     if (data?.type === 'toast') { toast(data.text); return; }
     if (data?.type !== 'share' || !document.body) return;
     closePanel();
@@ -216,12 +140,12 @@
       ctx.fillStyle = dark === '1' ? '#000' : '#fff';
       ctx.fillRect(x, y, 1, 1);
     }));
-    panel = sharePanel = el('div', OVERLAY,
-      el('div', 'background:#212121;border-radius:2vh;padding:4vh 6vh;display:grid;justify-items:center;gap:2vh',
+    panel = el('div', OVERLAY,
+      el('div', 'background:var(--telona-card);border-radius:2vh;padding:4vh 6vh;display:grid;justify-items:center;gap:2vh',
         el('div', 'font-size:3vh;font-weight:600', tr('Compartilhar vídeo', 'Share video')),
         canvas,
         el('div', 'font-size:2.4vh;user-select:text', data.url),
-        el('div', 'color:#ccc', data.copied ? tr('Link copiado. Para enviar pelo celular, aponte a câmera para o código.', 'Link copied. To open it on your phone, point the camera at the code.')
+        el('div', 'color:var(--telona-soft)', data.copied ? tr('Link copiado. Para enviar pelo celular, aponte a câmera para o código.', 'Link copied. To open it on your phone, point the camera at the code.')
           : tr('Não foi possível copiar o link. Aponte a câmera do celular para o código.', 'The link could not be copied. Point your phone camera at the code.')),
         actButton('close', tr('Fechar (B / Esc)', 'Close (B / Esc)'))));
     document.body.append(panel);
@@ -314,16 +238,18 @@
 
   window.addEventListener('keydown', (e) => {
     hideMouse();
+    if (overlayOpen) {
+      if (e.key === 'F11') { if (!e.repeat) send('fullscreen'); }
+      else if (!e.repeat || e.key.startsWith('Arrow')) overlayKey({ Backspace: 'Escape', ' ': 'Enter' }[e.key] || e.key);
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
     const shortcut = SHORTCUTS[e.key.toLowerCase()];
     if (e.key === 'F11') { if (!e.repeat) send('fullscreen'); }
-    else if (e.key === 'F1') togglePanel();
-    else if (panel) {
-      if (e.key === 'Escape' || e.key === 'Backspace' || (panel === sharePanel && e.key.toLowerCase() === 'c' && !e.repeat)) closePanel();
-      else if (e.key === 'F4' && panel !== sharePanel) send('exit');
-      else if (e.key === 'F5' && !e.repeat && updatesReady()) send('checkUpdate');
-      else if (e.key === 'F6' && !e.repeat && updatesReady()) send('autoUpdate');
-      else if (e.key === 'F7' && !e.repeat && phoneBlocked()) send('allowPhone');
-    }
+    else if (e.key === 'F1') { if (!e.repeat) send('help'); }
+    else if (e.key === 'F2') { if (!e.repeat) send('settings'); }
+    else if (panel) { if (!e.repeat && /^(Escape|Backspace|c)$/i.test(e.key)) closePanel(); }
     // Na busca, letras e Backspace pertencem ao texto.
     else if (shortcut && !e.ctrlKey && !e.altKey && !e.metaKey && !typing()) shortcut(e);
     else return;
@@ -341,12 +267,24 @@
     html.telona-idle, html.telona-idle * { cursor: none !important; }
     [data-telona-hover] { outline: 3px solid rgba(255,255,255,.75) !important; outline-offset: 4px; border-radius: 12px; cursor: pointer !important; }
     [data-telona-act] { cursor: pointer; }
-    [data-telona-act]:hover { background: #4d4d4d !important; }
+    [data-telona-act]:hover { background: var(--telona-hover) !important; }
     #telona-bar { transition: opacity .2s; }
     html.telona-idle #telona-bar { opacity: 0; pointer-events: none; }`);
-  document.adoptedStyleSheets = [...document.adoptedStyleSheets, css];
+  const themeCss = new CSSStyleSheet();
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, css, themeCss];
+
+  // Só o que é do Telona: a interface de TV do YouTube é sempre escura. As cores acompanham o App.xaml.
+  const THEMES = {
+    dark: { text: '#f1f1f1', soft: '#ccc', card: '#212121', toast: '#282828', button: '#333', hover: '#4d4d4d' },
+    light: { text: '#1b2830', soft: '#51606b', card: '#fff', toast: '#fff', button: '#e4e9ed', hover: '#cfd8de' },
+  };
+  function applyAppearance() {
+    themeCss.replaceSync(`:root{${Object.entries(THEMES[config.light ? 'light' : 'dark']).map(([k, v]) => `--telona-${k}:${v}`).join(';')}}`);
+    bar?.remove(); // refeita, com os textos no idioma atual, quando o mouse se mover
+  }
 
   let hovered = null, press = null, bar = null, idleTimer, lastX = -1, lastY = -1, lastWheel = 0, lastReveal = -1000;
+  applyAppearance();
   // Cancelar um pointerdown faria o navegador suprimir o mousedown seguinte; nele, só barramos a propagação.
   const stop = (e) => { if (!e.type.startsWith('pointer')) e.preventDefault(); e.stopImmediatePropagation(); };
   const itemAt = (e) => (panel ? null : e.target.closest?.(ITEM));
@@ -363,18 +301,18 @@
   }
 
   const actButton = (act, label) => {
-    const b = el('div', FONT + 'background:#333;padding:1.1vh 2.2vh;border-radius:5vh;font-size:2vh;user-select:none', label);
+    const b = el('div', FONT + 'background:var(--telona-button);padding:1.1vh 2.2vh;border-radius:5vh;font-size:2vh;user-select:none', label);
     b.dataset.telonaAct = act;
     return b;
   };
-  const ACTIONS = { panel: togglePanel, close: closePanel, share, defaultApp: () => send('defaultApp'), restoreBrowser: () => send('restoreBrowser'), allowPhone: () => send('allowPhone'), checkUpdate: () => send('checkUpdate'), autoUpdate: () => send('autoUpdate'), fullscreen: () => send('fullscreen'), back: () => tapKey('Escape'), exit: () => send('exit') };
+  const ACTIONS = { help: () => send('help'), settings: () => send('settings'), close: closePanel, share, fullscreen: () => send('fullscreen'), back: () => tapKey('Escape'), exit: () => send('exit') };
 
   function showMouse() {
     if (!document.body) return;
     document.documentElement.classList.remove('telona-idle');
     if (!bar?.isConnected) {
       bar = el('div', 'position:fixed;top:2vh;right:2vh;z-index:2147483645;display:flex;gap:1vh',
-        actButton('back', tr('Voltar', 'Back')), actButton('share', tr('Compartilhar', 'Share')), actButton('panel', tr('Ajuda', 'Help')), actButton('fullscreen', tr('Tela cheia', 'Full screen')), actButton('exit', tr('Sair', 'Quit')));
+        actButton('back', tr('Voltar', 'Back')), actButton('share', tr('Compartilhar', 'Share')), actButton('help', tr('Ajuda', 'Help')), actButton('settings', tr('Configurações', 'Settings')), actButton('fullscreen', tr('Tela cheia', 'Full screen')), actButton('exit', tr('Sair', 'Quit')));
       bar.id = 'telona-bar';
       document.body.append(bar);
     }

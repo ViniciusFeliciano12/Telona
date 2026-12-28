@@ -10,6 +10,7 @@ public sealed class TvPlayer : ITvPlayer
     public void OpenLink(string query) => CommandRequested?.Invoke(nameof(OpenLink), query);
     public void Pause() => CommandRequested?.Invoke(nameof(Pause), null);
     public void ShowToast(string text) => CommandRequested?.Invoke(nameof(ShowToast), text);
-    public void RefreshStatus() => CommandRequested?.Invoke(nameof(RefreshStatus), null);
+    public void ApplySettings() => CommandRequested?.Invoke(nameof(ApplySettings), null);
+    public void SetOverlayOpen(bool open) => CommandRequested?.Invoke(nameof(SetOverlayOpen), open);
     public void FocusTv() => CommandRequested?.Invoke(nameof(FocusTv), null);
 }

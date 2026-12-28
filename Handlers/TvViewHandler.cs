@@ -21,7 +21,8 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommand
         [nameof(ITvPlayer.OpenLink)] = (handler, _, query) => handler.OpenLink((string)query!),
         [nameof(ITvPlayer.Pause)] = (handler, _, _) => handler.SendMedia("pause", null),
         [nameof(ITvPlayer.ShowToast)] = (handler, _, text) => handler._messages?.SendToast((string)text!),
-        [nameof(ITvPlayer.RefreshStatus)] = (handler, _, _) => handler._messages?.SendStatus(),
+        [nameof(ITvPlayer.ApplySettings)] = (handler, _, _) => handler.ApplySettings(),
+        [nameof(ITvPlayer.SetOverlayOpen)] = (handler, _, open) => handler.SetOverlayOpen((bool)open!),
         [nameof(ITvPlayer.FocusTv)] = (handler, _, _) => handler.FocusTv(),
     };
 
@@ -35,8 +36,11 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommand
     private readonly AudioIdentity _audio = new();
     private bool _started;
     private PageMessages? _messages; // null até o navegador estar pronto
-    private bool _showingOffline;
+    private bool _showingBlank; // o YouTube não abriu: página vazia, só com o inject.js, que lê o controle
+    private bool _overlayOpen;
     private string? _pendingQuery; // pedido do celular que chegou antes de o navegador estar pronto
+
+    private string? _scriptId; // inject.js, posto em cada página aberta
 
     private bool _pageLoaded;
     private string? _link; // último link pedido
@@ -72,7 +76,6 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommand
 
     private async Task StartAsync(WebView2 web)
     {
-        var dial = Dial;
         var env = await CoreWebView2Environment.CreateWithOptionsAsync(null, Path.Combine(AppPaths.Data, "WebView2"),
             new CoreWebView2EnvironmentOptions
             {
@@ -106,18 +109,44 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommand
         core.AddWebResourceRequestedFilter(DialServer.DialDataUrl + "*", CoreWebView2WebResourceContext.All);
         core.WebResourceRequested += OnDialData;
 
-        await core.AddScriptToExecuteOnDocumentCreatedAsync(Resource("inject.js")
-            .Replace("\"__CONFIG__\"", JsonSerializer.Serialize(new { deviceName = dial.FriendlyName, portuguese = Lang.Portuguese })));
+        await AddScriptAsync(core);
 
         var window = (Microsoft.UI.Xaml.Window)VirtualView.Window.Handler!.PlatformView!;
         var media = new MediaCard(WinRT.Interop.WindowNative.GetWindowHandle(window),
             (name, value) => web.DispatcherQueue.TryEnqueue(() => SendMedia(name, value)));
 
-        _messages = new PageMessages(core, VirtualView, dial, media);
-        _messages.RetryRequested += () => GoToTv();
+        _messages = new PageMessages(core, VirtualView, media);
         _messages.LinkFailed += () => GoToTv(_link);
         GoToTv(_pendingQuery);
         FocusTv();
+    }
+
+    private static bool IsLight => Microsoft.Maui.Controls.Application.Current?.RequestedTheme == AppTheme.Light;
+
+    private async Task AddScriptAsync(CoreWebView2 core)
+    {
+        var old = _scriptId;
+        _scriptId = await core.AddScriptToExecuteOnDocumentCreatedAsync(Resource("inject.js")
+            .Replace("\"__CONFIG__\"", JsonSerializer.Serialize(new { portuguese = Lang.Portuguese, light = IsLight })));
+        if (old is not null) core.RemoveScriptToExecuteOnDocumentCreated(old);
+    }
+
+    /// <summary>Muda o tema e o idioma da página aberta, sem recarregar o YouTube, e das próximas.</summary>
+    private async void ApplySettings()
+    {
+        if (_messages is not { } messages || Core is not { } core) return;
+        try
+        {
+            messages.SendAppearance(Lang.Portuguese, IsLight);
+            await AddScriptAsync(core);
+        }
+        catch (System.Runtime.InteropServices.COMException) { } // o app está fechando
+    }
+
+    private void SetOverlayOpen(bool open)
+    {
+        _overlayOpen = open;
+        _messages?.SendOverlayOpen(open);
     }
 
     private void FocusTv() => PlatformView?.Focus(FocusState.Programmatic);
@@ -143,14 +172,14 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommand
 
     private void SendLink()
     {
-        if (!_linkWaiting || !_pageLoaded || _showingOffline || _messages is null) return;
+        if (!_linkWaiting || !_pageLoaded || _messages is null) return;
         _linkWaiting = false;
         _messages.SendLink(_link);
     }
 
     private void SendMedia(string name, double? value)
     {
-        if (!_showingOffline) _messages?.SendMedia(name, value);
+        if (!_showingBlank) _messages?.SendMedia(name, value);
     }
 
     private static bool IsYouTube(string? uri) =>
@@ -160,8 +189,8 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommand
     private void OnNavigationStarting(CoreWebView2 sender, CoreWebView2NavigationStartingEventArgs e)
     {
         // O app é exclusivo do YouTube: qualquer outro destino é bloqueado.
-        if (IsYouTube(e.Uri)) _showingOffline = false;
-        else if (!_showingOffline) e.Cancel = true;
+        if (IsYouTube(e.Uri)) _showingBlank = false;
+        else if (!_showingBlank) e.Cancel = true;
         if (!e.Cancel) _pageLoaded = false;
     }
 
@@ -169,23 +198,25 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommand
     {
         if (e.IsSuccess)
         {
-            _pageLoaded = true;
-            VirtualView?.PageLoadedCommand?.Execute(null);
-            SendLink();
+            if (!_showingBlank)
+            {
+                _pageLoaded = true;
+                VirtualView?.PageLoadedCommand?.Execute(null);
+                SendLink();
+            }
+            _messages?.SendOverlayOpen(_overlayOpen); // a página nova não sabe
         }
-        if (e.IsSuccess || _showingOffline || e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled) return;
-        _showingOffline = true;
-        sender.NavigateToString(Resource("offline.html")
-            .Replace("__LANG__", Lang.T("pt-BR", "en"))
-            .Replace("__TITLE__", Lang.T("Sem conexão", "No connection"))
-            .Replace("__HEADING__", Lang.T("Não foi possível abrir o YouTube", "YouTube could not be opened"))
-            .Replace("__TEXT__", Lang.T("Verifique a internet e tente de novo.", "Check your internet connection and try again."))
-            .Replace("__RETRY__", Lang.T("Tentar de novo (A / Enter)", "Try again (A / Enter)")));
+        else if (!_showingBlank && e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
+        {
+            _showingBlank = true;
+            sender.NavigateToString("<!doctype html><title>Telona</title><body style=\"background:#000\">");
+            VirtualView?.LoadFailedCommand?.Execute(null);
+        }
     }
 
     private async void OnWebMessage(CoreWebView2 sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
-        if (!_showingOffline && !IsYouTube(e.Source)) return;
+        if (!_showingBlank && !IsYouTube(e.Source)) return;
         if (_messages is { } messages) await messages.ReceiveAsync(e.WebMessageAsJson);
     }
 

@@ -28,6 +28,9 @@ internal static class MauiProgramExtensions
     {
         builder.Services
             .AddSingleton<LauncherViewModel>()
+            .AddSingleton<OfflineViewModel>()
+            .AddSingleton<SettingsViewModel>()
+            .AddSingleton<HelpViewModel>()
             .AddSingleton<MainViewModel>();
         return builder;
     }

@@ -1,5 +1,7 @@
 namespace Telona;
 
+public enum PhoneState { On, Failed, Blocked }
+
 /// <summary>Controle pelo celular: atende os pedidos dele e liga o servidor quando o firewall permite.</summary>
 public sealed class PhoneControl
 {
@@ -20,6 +22,12 @@ public sealed class PhoneControl
         dial.StopRequested += () => MainThread.BeginInvokeOnMainThread(() => player.GoToTv());
     }
 
+    /// <summary>Blocked: falta a regra no firewall. Failed: ela existe, mas o servidor não pôde ser ligado.</summary>
+    public PhoneState State => _dial.IsRunning ? PhoneState.On : Firewall.IsAllowed ? PhoneState.Failed : PhoneState.Blocked;
+
+    /// <summary>Nome deste PC na lista de aparelhos do celular.</summary>
+    public string DeviceName => _dial.FriendlyName;
+
     /// <summary>Sem a regra, o Windows interromperia a TV com um aviso do firewall; a ajuda oferece criá-la.</summary>
     public void StartIfAllowed()
     {
@@ -30,7 +38,6 @@ public sealed class PhoneControl
     {
         if (_dial.IsRunning) return;
         if (await Firewall.AllowAsync()) _dial.Start();
-        _player.RefreshStatus();
         _player.ShowToast(_dial.IsRunning ? Lang.T("Pronto. No celular, procure por", "Done. On your phone, look for") + $" \"{_dial.FriendlyName}\""
             : Lang.T("O celular não foi liberado no firewall", "Phone access was not allowed through the firewall"));
     }

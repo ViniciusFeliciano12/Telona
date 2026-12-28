@@ -8,6 +8,12 @@ public partial class LauncherViewModel : ObservableObject
 {
     private CancellationTokenSource? _skip;
 
+    public LauncherViewModel() => AppSettings.Changed += () =>
+    {
+        OnPropertyChanged(nameof(SkipText));
+        OnPropertyChanged(nameof(VersionText));
+    };
+
     /// <summary>A tela de abertura está cobrindo a TV.</summary>
     [ObservableProperty]
     public partial bool IsOpen { get; set; } = true;
@@ -30,8 +36,8 @@ public partial class LauncherViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(SkipCommand))]
     public partial bool CanSkip { get; private set; }
 
-    public string SkipText { get; } = Lang.T("Agora não", "Not now");
-    public string VersionText { get; } = Lang.T("versão", "version") + $" {Updater.Current}";
+    public string SkipText => Lang.T("Agora não", "Not now");
+    public string VersionText => Lang.T("versão", "version") + $" {Updater.Current}";
 
     [RelayCommand(CanExecute = nameof(CanSkip))]
     private void Skip() => _skip?.Cancel();

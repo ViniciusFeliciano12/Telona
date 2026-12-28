@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<local:OverlayView
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:local="clr-namespace:Telona"
+    x:Class="Telona.HelpView"
+    x:DataType="local:HelpViewModel"
+    BackgroundColor="{StaticResource Scrim}"
+    IsVisible="{Binding IsOpen}">
+    <!--  Bordas com toque em vez de botões: um botão tiraria o foco da página, que é quem lê o controle.  -->
+    <Grid.GestureRecognizers>
+        <TapGestureRecognizer
+            Command="{Binding CloseCommand}" />
+    </Grid.GestureRecognizers>
+
+    <VerticalStackLayout
+        WidthRequest="1220"
+        HorizontalOptions="Center"
+        VerticalOptions="Center"
+        Spacing="12">
+        <Border
+            Style="{StaticResource Card}">
+            <!--  Um clique no cartão não pode chegar ao fundo, que fecha a tela, nem ficar com o foco.  -->
+            <Border.GestureRecognizers>
+                <TapGestureRecognizer
+                    Command="{Binding KeepFocusCommand}" />
+            </Border.GestureRecognizers>
+            <Grid
+                ColumnDefinitions="Auto,*"
+                ColumnSpacing="24"
+                Margin="8,0">
+                <HorizontalStackLayout
+                    Spacing="24"
+                    BindableLayout.ItemsSource="{Binding Sections}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate
+                            x:DataType="local:HelpSection">
+                            <VerticalStackLayout
+                                Spacing="9">
+                                <Label
+                                    Text="{Binding Title}"
+                                    Style="{StaticResource SectionLabel}" />
+                                <VerticalStackLayout
+                                    Spacing="9"
+                                    BindableLayout.ItemsSource="{Binding Items}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate
+                                            x:DataType="local:HelpItem">
+                                            <Grid
+                                                ColumnDefinitions="122,166">
+                                                <Label
+                                                    Text="{Binding Control}"
+                                                    Style="{StaticResource HelpKeyLabel}" />
+                                                <Label
+                                                    Grid.Column="1"
+                                                    Text="{Binding Action}"
+                                                    Style="{StaticResource HelpTextLabel}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </HorizontalStackLayout>
+
+                <VerticalStackLayout
+                    Grid.Column="1"
+                    Spacing="12">
+                    <Label
+                        Text="{Binding PhoneTitle}"
+                        Style="{StaticResource SectionLabel}" />
+                    <Label
+                        Text="{Binding PhoneText}"
+                        Style="{StaticResource HelpTextLabel}" />
+                    <Border
+                        Style="{StaticResource Chip}"
+                        HorizontalOptions="Start"
+                        IsVisible="{Binding IsPhoneBlocked}">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer
+                                Command="{Binding AllowPhoneCommand}" />
+                        </Border.GestureRecognizers>
+                        <Label
+                            Text="{Binding AllowPhoneText}"
+                            Style="{StaticResource ChipLabel}" />
+                    </Border>
+                    <Label
+                        Text="{Binding PhoneCodeText}"
+                        Style="{StaticResource HelpTextLabel}" />
+                </VerticalStackLayout>
+            </Grid>
+        </Border>
+
+        <HorizontalStackLayout
+            HorizontalOptions="Center"
+            Spacing="12"
+            Margin="0,8,0,0"
+            BindableLayout.ItemsSource="{Binding Actions}">
+            <BindableLayout.ItemTemplate>
+                <DataTemplate
+                    x:DataType="local:HelpAction">
+                    <Border
+                        Style="{StaticResource Chip}">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer
+                                Command="{Binding Command}" />
+                        </Border.GestureRecognizers>
+                        <Label
+                            Text="{Binding Text}"
+                            Style="{StaticResource ChipLabel}" />
+                    </Border>
+                </DataTemplate>
+            </BindableLayout.ItemTemplate>
+        </HorizontalStackLayout>
+    </VerticalStackLayout>
+</local:OverlayView>

@@ -5,12 +5,19 @@ namespace Telona;
 
 /// <summary>A ordem de abertura do app e o que fazer com cada pedido da TV.</summary>
 public partial class MainViewModel(
-    LauncherViewModel launcher, TvPlayer player, UpdateFlow updates, PhoneControl phone, IAppWindow window) : ObservableObject
+    LauncherViewModel launcher, OfflineViewModel offline, SettingsViewModel settings, HelpViewModel help,
+    TvPlayer player, UpdateFlow updates, PhoneControl phone, IAppWindow window) : ObservableObject
 {
     private readonly TaskCompletionSource _pageLoaded = new();
 
     public LauncherViewModel Launcher { get; } = launcher;
+    public OfflineViewModel Offline { get; } = offline;
+    public SettingsViewModel Settings { get; } = settings;
+    public HelpViewModel Help { get; } = help;
     public TvPlayer Player { get; } = player;
+
+    // Da frente para trás: as teclas vão para a primeira que estiver aberta.
+    private readonly OverlayViewModel[] _overlays = [help, settings, offline];
 
     /// <summary>Falso durante a busca por atualização: o YouTube só carrega depois dela.</summary>
     [ObservableProperty]
@@ -19,6 +26,9 @@ public partial class MainViewModel(
     /// <summary>Procura atualização e carrega a TV por trás da tela de abertura, que só sai quando há o que mostrar.</summary>
     public async Task StartAsync()
     {
+        Settings.UpdateCheckRequested += () => { if (CheckUpdateCommand.CanExecute(null)) CheckUpdateCommand.Execute(null); };
+        foreach (var overlay in _overlays)
+            overlay.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.IsOpen)) Player.SetOverlayOpen(_overlays.Any(o => o.IsOpen)); };
         if (await updates.RunAtStartupAsync()) { window.Quit(); return; }
 
         Launcher.ShowBusy(Lang.T("Abrindo o YouTube…", "Opening YouTube…"));
@@ -41,20 +51,39 @@ public partial class MainViewModel(
     // Antes de a TV estar ativa, o link continua guardado: se o app fechar para se atualizar, ele abre na volta.
     private void OpenPendingLink()
     {
-        if (IsTvActive && Links.TakePending() is { } link) Player.OpenLink(link);
+        if (!IsTvActive || Links.TakePending() is not { } link) return;
+        Help.Close();
+        Settings.Close();
+        Player.OpenLink(link);
     }
 
     [RelayCommand]
-    private void PageLoaded() => _pageLoaded.TrySetResult();
+    private void PageLoaded()
+    {
+        _pageLoaded.TrySetResult();
+        Offline.Close();
+    }
+
+    [RelayCommand]
+    private void LoadFailed()
+    {
+        _pageLoaded.TrySetResult();
+        Offline.Open();
+    }
+
+    [RelayCommand]
+    private void PressOverlayKey(string key)
+    {
+        if (key == "F1" && !Help.IsOpen) { Settings.Close(); Help.Open(); }
+        else if (key == "F2" && !Settings.IsOpen) { Help.Close(); Settings.Open(); }
+        else _overlays.FirstOrDefault(o => o.IsOpen)?.PressKey(key);
+    }
 
     [RelayCommand]
     private void Exit() => window.Quit();
 
     [RelayCommand]
     private void ToggleFullscreen() => window.ToggleFullscreen();
-
-    [RelayCommand]
-    private Task AllowPhoneAsync() => phone.AllowAsync();
 
     [RelayCommand]
     private async Task CheckUpdateAsync()
