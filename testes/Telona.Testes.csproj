@@ -8,8 +8,9 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\Links\Links.cs;..\Sistema\AppPaths.cs;..\Sistema\Release.cs;..\Sistema\SleepTimer.cs;..\Sistema\CrashGuard.cs;..\Sistema\ControllerMap.cs" LinkBase="App" />
+    <Compile Include="..\Links\Links.cs;..\Sistema\AppPaths.cs;..\Sistema\Release.cs;..\Sistema\SleepTimer.cs;..\Sistema\CrashGuard.cs;..\Sistema\ControllerMap.cs;..\Sistema\SteamArt.cs" LinkBase="App" />
     <AssemblyMetadata Include="Raiz" Value="$(MSBuildThisFileDirectory).." />
+    <EmbeddedResource Include="..\Resources\Steam\*.png" LogicalName="steam_%(Filename).png" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="9.8.0" />
     <PackageReference Include="xunit" Version="2.9.3" />

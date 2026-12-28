@@ -82,6 +82,11 @@ Changes apply right away.
 - **Language:** same as Windows (default), Portuguese, English or Spanish. It applies to Telona and to
   YouTube's interface, which reloads when you close settings; an open video resumes where it was.
 
+## On Steam
+
+To open Telona from Big Picture, add it in Steam under **Add a Game** > **Add a Non-Steam Game**, open it once and restart Steam.
+Telona adds a cover, background and logo to the shortcut, without replacing images you have already chosen.
+
 ## Phone
 
 1. **Automatic:** with the PC and phone on the same network, tap Cast in the YouTube app and choose "Telona (PC name)".
@@ -182,9 +187,10 @@ keys on to `MainViewModel`, which hands them to the view in front.
 | `Web` | `inject.js` (gamepad, mouse, shortcuts, share panel, notices and video state) |
 | `Resources/Strings` | The app's text, one `.resx` per language: `Texts.resx` (English, also used for languages without a translation), `Texts.pt.resx` and `Texts.es.resx`. The `Texts` class is generated at build time; `PageTexts`, in `Handlers`, hands the page the text it shows. Controller buttons are written in the text as `[A]` or `[LB]` |
 | `Resources/Images/Controle` | Controller button icons, one `btn_<name>.svg` per button |
+| `Resources/Steam` | Steam library artwork: the SVGs and the PNGs made from them |
 | `Celular` (phone) | `DialServer` (discovery and pairing, DIAL), `Firewall` (rules created on request) and `PhoneControl` (starts the server and handles requests from the phone) |
 | `Links` | `Links` (parsing YouTube links), `Browser` (passing other links to the browser) and `ShareCode` (link and QR code for sharing) |
-| `Sistema` (system) | `Updater`, `Release` and `UpdateFlow` (updating from GitHub and its steps), `ITvPlayer` / `TvPlayer` (requests from the app to the TV), `IAppWindow` / `AppWindow` (full screen, notifications in it and bringing the window to the front), `AppSettings` (the user's choices), `ControllerMap` (controller buttons), `SleepTimer` (sleep timer), `Monitors` (connected monitors), `Startup` (open with Windows), `CrashGuard` (limits reopening when WebView2 crashes), `Log` (error log), `Lang` (language of the text), `MediaCard` / `AudioIdentity` (Windows media card and volume mixer), `AppPaths` (data folder) and `Native` (Windows functions) |
+| `Sistema` (system) | `Updater`, `Release` and `UpdateFlow` (updating from GitHub and its steps), `ITvPlayer` / `TvPlayer` (requests from the app to the TV), `IAppWindow` / `AppWindow` (full screen, notifications in it and bringing the window to the front), `AppSettings` (the user's choices), `ControllerMap` (controller buttons), `SleepTimer` (sleep timer), `Monitors` (connected monitors), `Startup` (open with Windows), `Steam` and `SteamArt` (cover, background and logo on Steam), `CrashGuard` (limits reopening when WebView2 crashes), `Log` (error log), `Lang` (language of the text), `MediaCard` / `AudioIdentity` (Windows media card and volume mixer), `AppPaths` (data folder) and `Native` (Windows functions) |
 | `Platforms/Windows` | App entry point, incoming links and single instance |
 | `instalador` (installer), `scripts` | Inno Setup script, installer build and firewall rules |
 | `testes` (tests) | Tests for what does not depend on the window, and a check of the text in the three languages: `dotnet test testes` |

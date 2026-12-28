@@ -36,6 +36,7 @@ public partial class MainViewModel(
         phone.StartIfAllowed();
         IsTvActive = true;
         OpenPendingLink();
+        _ = Steam.AddArtAsync();
         await Task.WhenAny(_pageLoaded.Task, Task.Delay(TimeSpan.FromSeconds(10)));
         Launcher.IsOpen = false;
         Player.FocusTv();
