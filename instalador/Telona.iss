@@ -183,6 +183,37 @@ begin
   SaveStringToFile(ExpandConstant('{param:PROGRESSO}'), IntToStr(Percent), False);
 end;
 
+{ Move tudo o que ha numa pasta. Se algo falhar, desfaz e devolve False. }
+function MoveContents(const Source, Dest: String): Boolean;
+var
+  Names: TStringList;
+  Item: TFindRec;
+  I, J: Integer;
+begin
+  Result := True;
+  Names := TStringList.Create;
+  try
+    if FindFirst(Source + '\*', Item) then
+    try
+      repeat
+        if (Item.Name <> '.') and (Item.Name <> '..') then Names.Add(Item.Name);
+      until not FindNext(Item);
+    finally
+      FindClose(Item);
+    end;
+    ForceDirectories(Dest);
+    for I := 0 to Names.Count - 1 do
+      if not RenameFile(Source + '\' + Names[I], Dest + '\' + Names[I]) then
+      begin
+        Result := False;
+        for J := I - 1 downto 0 do RenameFile(Dest + '\' + Names[J], Source + '\' + Names[J]);
+        Exit;
+      end;
+  finally
+    Names.Free;
+  end;
+end;
+
 { Avisa o Telona para fechar, troca as pastas e o reabre. Se a troca falhar, a versao atual continua no lugar. }
 procedure SwapAndReopen;
 var
@@ -199,18 +230,19 @@ begin
     Exit;
   end;
   DelTree(Old, True, True, True);
-  { Os processos do WebView2 demoram um pouco mais para soltar a pasta. }
-  for I := 1 to 50 do
+  { Troca o conteudo, e nao a pasta: aberto pelo atalho, o app a usa como pasta de trabalho, este instalador
+    a herda, e o Windows nao deixa renomea-la. As tentativas esperam os processos do app terminarem. }
+  for I := 1 to 15 do
   begin
-    if RenameFile(Current, Old) then
+    if MoveContents(Current, Old) then
     begin
-      if not RenameFile(New, Current) then RenameFile(Old, Current);
+      if not MoveContents(New, Current) then MoveContents(Old, Current);
       Break;
     end;
-    Sleep(200);
+    Sleep(400);
   end;
   DelTree(New, True, True, True);
-  ExecAsOriginalUser(Current + '\Telona.exe', '--atualizado', '', SW_SHOWNORMAL, ewNoWait, Code);
+  ExecAsOriginalUser(Current + '\Telona.exe', '--atualizado', ExpandConstant('{app}'), SW_SHOWNORMAL, ewNoWait, Code);
   DelTree(Old, True, True, True);
 end;
 

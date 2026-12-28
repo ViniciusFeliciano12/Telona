@@ -153,7 +153,7 @@ public sealed class Updater(string dataDir)
         File.Delete(percentFile);
         using var setup = Process.Start(new ProcessStartInfo(installer,
             $"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ATUALIZAR=2 /PROGRESSO=\"{percentFile}\" {(IsPerUserInstall ? "/CURRENTUSER" : "/ALLUSERS")} /DIR=\"{InstallDir}\"")
-            { UseShellExecute = true });
+            { UseShellExecute = true, WorkingDirectory = _dir }); // herdar a pasta do app a deixaria presa
         if (setup is null) return false;
         var last = -1;
         while (!setup.HasExited)
