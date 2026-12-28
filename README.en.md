@@ -188,6 +188,7 @@ keys on to `MainViewModel`, which hands them to the view in front.
 | `Platforms/Windows` | App entry point, incoming links and single instance |
 | `instalador` (installer), `scripts` | Inno Setup script, installer build and firewall rules |
 | `testes` (tests) | Tests for what does not depend on the window, and a check of the text in the three languages: `dotnet test testes` |
+| `docs` | Telona website (GitHub Pages), in Portuguese, `en` and `es`, and the screenshots used there and in this file |
 | `.github/workflows` | Tests and builds on every push. A `v<version>` tag builds the installer and leaves a draft release to review and publish |
 
 Sign-in data and cookies are stored in `%LOCALAPPDATA%\Telona`.
