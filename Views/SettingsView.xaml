@@ -198,6 +198,22 @@
                             </local:SettingRow>
 
                             <local:SettingRow
+                                Title="{local:Text Settings_ControllerBackground}"
+                                Detail="{local:Text Settings_ControllerBackgroundDetail}">
+                                <local:OptionGroup
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    Value="{Binding ControllerInBackground}">
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_Yes}"
+                                        Value="{x:Static local:OnOff.On}" />
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_No}"
+                                        Value="{x:Static local:OnOff.Off}" />
+                                </local:OptionGroup>
+                            </local:SettingRow>
+
+                            <local:SettingRow
                                 Title="[X] [Square]">
                                 <local:ButtonActionMenu
                                     Value="{Binding ButtonX}" />

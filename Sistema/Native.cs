@@ -43,6 +43,16 @@ internal static class Native
     [DllImport("user32.dll")]
     public static extern nint GetForegroundWindow();
 
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(nint window, out int process);
+
+    /// <summary>Se a janela em uso no Windows é deste app.</summary>
+    public static bool IsInUse()
+    {
+        GetWindowThreadProcessId(GetForegroundWindow(), out var process);
+        return process == Environment.ProcessId;
+    }
+
     private delegate void WinEventProc(nint hook, uint kind, nint window, int item, int child, uint thread, uint time);
 
     [DllImport("user32.dll")]

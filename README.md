@@ -84,6 +84,9 @@ fechar. LB e RB (ou PgUp e PgDn) trocam de aba. As mudanças valem na hora.
   aparece um minuto antes. Vale até o app fechar.
 - **Monitor:** onde o Telona abre: o que o Windows escolher (padrão), o último usado ou um específico.
 - **Controle:** a função de X, Y, LB, RB, LT, RT e View, e a sensibilidade do analógico. Direcional, A, B e Start são fixos.
+- **Usar o controle em segundo plano:** desligado (padrão), o controle só vale com o Telona em uso. Ligado, ele comanda o Telona mesmo com
+  outro programa em uso, para deixar o YouTube em outra tela. Num jogo, os dois respondem ao mesmo controle.
+  Vale para controles de Xbox e os que o Windows vê como um, como os de PlayStation com o DS4Windows.
 - **Abrir com o Windows:** só no Telona instalado.
 - **Registro de erros:** abre a pasta com o registro, que fica só no seu PC. Ele não guarda buscas, títulos nem endereços de vídeos.
 - **Atualizações:** ligar ou desligar a busca ao abrir, ou buscar agora. Só o Telona instalado se atualiza.
@@ -232,7 +235,7 @@ repassa as teclas ao `MainViewModel`, que as entrega à tela da frente.
 | `Resources/Steam` | Artes para a biblioteca da Steam: os SVG e os PNG gerados deles |
 | `Celular` | `DialServer` (descoberta e pareamento, DIAL), `Firewall` (regras criadas a pedido) e `PhoneControl` (liga o servidor e atende os pedidos do celular) |
 | `Links` | `Links` (leitura dos links do YouTube), `Browser` (repasse dos demais ao navegador) e `ShareCode` (link e QR code para compartilhar) |
-| `Sistema` | `Updater`, `Release` e `UpdateFlow` (atualização pelo GitHub e suas etapas), `ITvPlayer` / `TvPlayer` (pedidos do app à TV), `IAppWindow` / `AppWindow` (tela cheia, notificações nela e vinda para a frente), `AppSettings` (escolhas do usuário), `ControllerMap` (botões do controle), `SleepTimer` (timer para dormir), `Monitors` (monitores ligados), `Startup` (abrir com o Windows), `Steam` e `SteamArt` (capa, fundo e logotipo na Steam), `CrashGuard` (limite de reaberturas quando o WebView2 cai), `Log` (registro de erros), `Lang` (idioma dos textos), `MediaCard` / `AudioIdentity` (cartão de mídia e mixer do Windows), `AppPaths` (pasta de dados) e `Native` (funções do Windows) |
+| `Sistema` | `Updater`, `Release` e `UpdateFlow` (atualização pelo GitHub e suas etapas), `ITvPlayer` / `TvPlayer` (pedidos do app à TV), `IAppWindow` / `AppWindow` (tela cheia, notificações nela e vinda para a frente), `AppSettings` (escolhas do usuário), `ControllerMap` (botões do controle), `BackgroundPad` e `PadState` (controle com outro programa em uso), `SleepTimer` (timer para dormir), `Monitors` (monitores ligados), `Startup` (abrir com o Windows), `Steam` e `SteamArt` (capa, fundo e logotipo na Steam), `CrashGuard` (limite de reaberturas quando o WebView2 cai), `Log` (registro de erros), `Lang` (idioma dos textos), `MediaCard` / `AudioIdentity` (cartão de mídia e mixer do Windows), `AppPaths` (pasta de dados) e `Native` (funções do Windows) |
 | `Platforms/Windows` | Entrada do app, links recebidos e instância única |
 | `instalador`, `scripts` | Script do Inno Setup, geração do instalador e liberação do firewall |
 | `docs` | Página do Telona (GitHub Pages), em português, `en` e `es`, e os prints usados nela e neste arquivo |

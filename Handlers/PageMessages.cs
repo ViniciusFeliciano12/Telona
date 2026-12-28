@@ -58,6 +58,9 @@ internal sealed class PageMessages(CoreWebView2 core, TvView tv, MediaCard media
 
     public void SendStopAtEnd(bool on) => Send(new { type = "stopAtEnd", on });
 
+    /// <summary>O controle lido pelo app, com outro programa em uso; null devolve a leitura à página.</summary>
+    public void SendPad(PadState? pad) => Send(new { type = "pad", pad = pad is { } p ? new { buttons = p.Indexes, axes = new[] { p.X, p.Y } } : null });
+
     /// <summary>Botão do cartão de mídia do Windows; quem executa é a página.</summary>
     public void SendMedia(string name, double? value) => Send(new { type = "media", name, value });
 

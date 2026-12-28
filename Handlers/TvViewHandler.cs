@@ -59,6 +59,7 @@ public class TvViewHandler() : ViewHandler<TvView, Grid>(TvMapper, TvCommands)
     private WebView2? _web;
     private CoreWebView2? _core; // null enquanto não houver navegador
     private MediaCard? _media;
+    private BackgroundPad? _pad;
 
     private string _page = ""; // parte do endereço depois do #, que diz qual tela ou vídeo está aberto
     private readonly CrashGuard _crashes = new(TimeProvider.System);
@@ -88,6 +89,7 @@ public class TvViewHandler() : ViewHandler<TvView, Grid>(TvMapper, TvCommands)
 
     protected override void DisconnectHandler(Grid platformView)
     {
+        _pad?.Dispose();
         CloseBrowser();
         _audio.Dispose();
         base.DisconnectHandler(platformView);
@@ -153,10 +155,18 @@ public class TvViewHandler() : ViewHandler<TvView, Grid>(TvMapper, TvCommands)
         _media ??= new MediaCard(WinRT.Interop.WindowNative.GetWindowHandle(window),
             (name, value) => PlatformView?.DispatcherQueue.TryEnqueue(() => SendMedia(name, value)));
 
+        _pad ??= new BackgroundPad(state => PlatformView?.DispatcherQueue.TryEnqueue(() => SendPad(state)));
+
         _core = core;
         _messages = new PageMessages(core, VirtualView, _media);
         _messages.LinkFailed += () => { Log.Info("A página não abriu o link; tentando pelo endereço"); GoToTv(_link); };
         Log.Info("WebView2 " + env.BrowserVersionString);
+    }
+
+    private void SendPad(PadState? state)
+    {
+        try { _messages?.SendPad(state); }
+        catch (COMException) { } // o navegador caiu ou o app está fechando
     }
 
     private async Task AddScriptAsync(CoreWebView2 core)

@@ -15,7 +15,7 @@ public static class AppSettings
 {
     private sealed record Data(ThemeChoice Theme = ThemeChoice.Dark, LanguageChoice Language = LanguageChoice.System,
         bool NotificationsInFullscreen = false, string Monitor = WindowsMonitor, string? UsedMonitor = null,
-        SleepAction WhenTimerEnds = SleepAction.Pause, ControllerMap? Controller = null, StickSensitivity Stick = StickSensitivity.Normal,
+        SleepAction WhenTimerEnds = SleepAction.Pause, ControllerMap? Controller = null, StickSensitivity Stick = StickSensitivity.Normal, bool ControllerInBackground = false,
         uint[]? SteamShortcuts = null);
 
     /// <summary>Valores de <see cref="Monitor"/> que não são o identificador de um aparelho.</summary>
@@ -50,6 +50,9 @@ public static class AppSettings
     public static ControllerMap Controller { get => _data.Controller ?? new(); set => Save(_data with { Controller = value }); }
 
     public static StickSensitivity Stick { get => _data.Stick; set => Save(_data with { Stick = value }); }
+
+    /// <summary>O controle continua valendo com outro programa em uso, para quem deixa o Telona em outra tela.</summary>
+    public static bool ControllerInBackground { get => _data.ControllerInBackground; set => Save(_data with { ControllerInBackground = value }); }
 
     /// <summary>Atalhos da Steam que já receberam as artes; se a pessoa as apagar, elas não voltam. Também não avisa ninguém.</summary>
     public static uint[] SteamShortcuts { get => _data.SteamShortcuts ?? []; set => Write(_data = _data with { SteamShortcuts = value }); }

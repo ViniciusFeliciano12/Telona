@@ -58,6 +58,7 @@ public partial class SettingsViewModel(ITvPlayer player, SleepTimer timer) : Ove
     public ButtonAction ButtonRT { get => AppSettings.Controller.RT; set => AppSettings.Controller = AppSettings.Controller with { RT = value }; }
     public ButtonAction ButtonView { get => AppSettings.Controller.View; set => AppSettings.Controller = AppSettings.Controller with { View = value }; }
     public StickSensitivity Stick { get => AppSettings.Stick; set => AppSettings.Stick = value; }
+    public bool ControllerInBackground { get => AppSettings.ControllerInBackground; set => AppSettings.ControllerInBackground = value; }
 
     public bool OpensLinks => Browser.IsDefault;
     public bool CanChangeLinks => Browser.CanBeDefault || Browser.IsDefault;
@@ -120,6 +121,7 @@ public partial class SettingsViewModel(ITvPlayer player, SleepTimer timer) : Ove
     {
         AppSettings.Controller = new();
         AppSettings.Stick = StickSensitivity.Normal;
+        AppSettings.ControllerInBackground = false;
     }
 
     [RelayCommand]

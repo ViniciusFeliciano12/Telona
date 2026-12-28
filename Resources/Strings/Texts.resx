@@ -228,6 +228,12 @@
   <data name="Settings_Controller" xml:space="preserve">
     <value>Controller</value>
   </data>
+  <data name="Settings_ControllerBackground" xml:space="preserve">
+    <value>Use the controller in the background</value>
+  </data>
+  <data name="Settings_ControllerBackgroundDetail" xml:space="preserve">
+    <value>Yes: it controls Telona even while you use another program, including a game</value>
+  </data>
   <data name="Settings_ControllerReset" xml:space="preserve">
     <value>Restore</value>
   </data>

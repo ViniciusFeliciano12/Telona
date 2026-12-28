@@ -8,7 +8,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\Links\Links.cs;..\Sistema\AppPaths.cs;..\Sistema\Release.cs;..\Sistema\SleepTimer.cs;..\Sistema\CrashGuard.cs;..\Sistema\ControllerMap.cs;..\Sistema\SteamArt.cs" LinkBase="App" />
+    <Compile Include="..\Links\Links.cs;..\Sistema\AppPaths.cs;..\Sistema\Release.cs;..\Sistema\SleepTimer.cs;..\Sistema\CrashGuard.cs;..\Sistema\ControllerMap.cs;..\Sistema\SteamArt.cs;..\Sistema\PadState.cs" LinkBase="App" />
     <AssemblyMetadata Include="Raiz" Value="$(MSBuildThisFileDirectory).." />
     <EmbeddedResource Include="..\Resources\Steam\*.png" LogicalName="steam_%(Filename).png" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />

@@ -228,6 +228,12 @@
   <data name="Settings_Controller" xml:space="preserve">
     <value>Controle</value>
   </data>
+  <data name="Settings_ControllerBackground" xml:space="preserve">
+    <value>Usar o controle em segundo plano</value>
+  </data>
+  <data name="Settings_ControllerBackgroundDetail" xml:space="preserve">
+    <value>Sim: ele comanda o Telona mesmo com outro programa em uso, inclusive um jogo</value>
+  </data>
   <data name="Settings_ControllerReset" xml:space="preserve">
     <value>Restaurar</value>
   </data>

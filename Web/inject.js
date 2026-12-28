@@ -40,13 +40,20 @@
   };
   applyButtons();
 
+  // Com outro programa em uso, quem lê o controle é o app, se a pessoa quiser (BackgroundPad.cs).
+  let appPad = null;
+  const setAppPad = (pad) => {
+    appPad = pad && { connected: true, axes: pad.axes, buttons: [] };
+    for (const i of pad?.buttons || []) appPad.buttons[i] = { pressed: true };
+  };
+
   const held = new Map(); // botão -> instante da próxima repetição
   const sent = new Set();  // botões cuja tecla a página recebeu e ainda não soltou
 
   function pressed() {
     const now = new Set();
-    if (!document.hasFocus()) return now;
-    for (const pad of readPads()) {
+    if (!appPad && !document.hasFocus()) return now;
+    for (const pad of appPad ? [appPad] : readPads()) {
       if (!pad?.connected) continue;
       for (const i in BUTTONS) if (pad.buttons[i]?.pressed || pad.buttons[i]?.value > TRIGGER) now.add(+i);
       const [x = 0, y = 0] = pad.axes;
@@ -145,6 +152,7 @@
     if (data?.type === 'open') { openLink(data.query); return; }
     if (data?.type === 'overlayOpen') { overlayOpen = data.open; if (overlayOpen) closePanel(); return; }
     if (data?.type === 'config') { Object.assign(config, data.config); applyButtons(); applyAppearance(); return; }
+    if (data?.type === 'pad') { setAppPad(data.pad); return; }
     if (data?.type === 'stopAtEnd') { stopAtEnd = data.on; return; }
     if (data?.type === 'toast') { toast(data.text); return; }
     if (data?.type !== 'share' || !document.body) return;

@@ -70,6 +70,9 @@ Changes apply right away.
   shows one minute before. It lasts until the app closes.
 - **Monitor:** where Telona opens: wherever Windows chooses (default), the last one used or a specific one.
 - **Controller:** what X, Y, LB, RB, LT, RT and View do, and the stick sensitivity. The D-pad, A, B and Start are fixed.
+- **Use the controller in the background:** off (default), the controller only works while Telona is in use. On, it controls Telona even while
+  you use another program, so you can keep YouTube on another screen. In a game, both respond to the same controller.
+  This works with Xbox controllers and those Windows sees as one, such as PlayStation controllers with DS4Windows.
 - **Open with Windows:** only for the installed Telona.
 - **Error log:** opens the folder with the log, which stays on your PC only. It does not store searches, titles or video addresses.
 - **Updates:** turn the check at startup on or off, or check now. Only the installed Telona updates itself.
@@ -190,7 +193,7 @@ keys on to `MainViewModel`, which hands them to the view in front.
 | `Resources/Steam` | Steam library artwork: the SVGs and the PNGs made from them |
 | `Celular` (phone) | `DialServer` (discovery and pairing, DIAL), `Firewall` (rules created on request) and `PhoneControl` (starts the server and handles requests from the phone) |
 | `Links` | `Links` (parsing YouTube links), `Browser` (passing other links to the browser) and `ShareCode` (link and QR code for sharing) |
-| `Sistema` (system) | `Updater`, `Release` and `UpdateFlow` (updating from GitHub and its steps), `ITvPlayer` / `TvPlayer` (requests from the app to the TV), `IAppWindow` / `AppWindow` (full screen, notifications in it and bringing the window to the front), `AppSettings` (the user's choices), `ControllerMap` (controller buttons), `SleepTimer` (sleep timer), `Monitors` (connected monitors), `Startup` (open with Windows), `Steam` and `SteamArt` (cover, background and logo on Steam), `CrashGuard` (limits reopening when WebView2 crashes), `Log` (error log), `Lang` (language of the text), `MediaCard` / `AudioIdentity` (Windows media card and volume mixer), `AppPaths` (data folder) and `Native` (Windows functions) |
+| `Sistema` (system) | `Updater`, `Release` and `UpdateFlow` (updating from GitHub and its steps), `ITvPlayer` / `TvPlayer` (requests from the app to the TV), `IAppWindow` / `AppWindow` (full screen, notifications in it and bringing the window to the front), `AppSettings` (the user's choices), `ControllerMap` (controller buttons), `BackgroundPad` and `PadState` (controller while another program is in use), `SleepTimer` (sleep timer), `Monitors` (connected monitors), `Startup` (open with Windows), `Steam` and `SteamArt` (cover, background and logo on Steam), `CrashGuard` (limits reopening when WebView2 crashes), `Log` (error log), `Lang` (language of the text), `MediaCard` / `AudioIdentity` (Windows media card and volume mixer), `AppPaths` (data folder) and `Native` (Windows functions) |
 | `Platforms/Windows` | App entry point, incoming links and single instance |
 | `instalador` (installer), `scripts` | Inno Setup script, installer build and firewall rules |
 | `testes` (tests) | Tests for what does not depend on the window, and a check of the text in the three languages: `dotnet test testes` |
