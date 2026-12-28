@@ -9,6 +9,9 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        // Usado pelo instalador quando a opção do celular é marcada.
+        if (args.Contains("--liberar-celular")) { Firewall.AllowAsync().GetAwaiter().GetResult(); return; }
+
         // telona: vem de páginas da web. Só abre vídeos; nunca repassa um endereço ao navegador.
         if (args.Select(Links.FromOwnScheme).FirstOrDefault(u => u is not null) is { } own)
         {

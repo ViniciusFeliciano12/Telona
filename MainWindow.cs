@@ -30,6 +30,7 @@ public class MainWindow : Window
         _tv.ExitRequested += () => Application.Current?.Quit();
         _tv.FullscreenRequested += () => SetFullscreen(!IsFullscreen);
         _tv.UpdateCheckRequested += async () => await CheckUpdateNowAsync();
+        _tv.PhoneRequested += async () => await AllowPhoneAsync();
         _root.Add(_launcher);
         Page = new ContentPage { Content = _root, BackgroundColor = Colors.Black, Padding = 0 };
 
@@ -127,9 +128,11 @@ public class MainWindow : Window
 
             _launcher.ShowSkip(false);
             await Task.Yield();
-            _launcher.SetBusy($"Instalando a versão {release.Version}", "Se o Windows pedir permissão, escolha Sim. O Telona reabre sozinho.");
+            status = $"Instalando a versão {release.Version}";
+            _launcher.SetBusy(status, Updater.IsPerUserInstall ? "O Telona reabre sozinho." : "Se o Windows pedir permissão, escolha Sim. O Telona reabre sozinho.");
             WinUI.App.SetBlocksInstaller(false);
-            if (await _updater.InstallAsync(installer, release)) return true;
+            if (await _updater.InstallAsync(installer, release,
+                    percent => _launcher.SetProgress(status, percent / 100.0, $"{percent}%  ·  O Telona reabre sozinho."))) return true;
             WinUI.App.SetBlocksInstaller(true);
         }
         catch (Exception ex)
@@ -146,6 +149,14 @@ public class MainWindow : Window
         return false;
     }
 
+    private async Task AllowPhoneAsync()
+    {
+        if (_dial.IsRunning) return;
+        if (await Firewall.AllowAsync()) _dial.Start();
+        _tv.RefreshStatus();
+        _tv.ShowToast(_dial.IsRunning ? $"Pronto. No celular, procure por \"{_dial.FriendlyName}\"" : "O celular não foi liberado no firewall");
+    }
+
     /// <summary>Carrega a TV por trás da tela de abertura, que só sai quando há o que mostrar.</summary>
     private async Task OpenTvAsync()
     {
@@ -159,7 +170,8 @@ public class MainWindow : Window
                 (name, value) => Dispatcher.Dispatch(() => _tv.MediaCommand(name, value)));
             _tv.MediaChanged += media.Update;
         }
-        _dial.Start();
+        // Sem a regra, o Windows interromperia a TV com um aviso do firewall; a ajuda oferece criá-la.
+        if (Firewall.IsAllowed) _dial.Start();
         _root.Insert(0, _tv);
         _tvOpen = true;
         if (Links.TakePending() is { } link) _tv.GoToTv(link);

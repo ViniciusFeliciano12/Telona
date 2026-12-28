@@ -5,6 +5,12 @@
 Aplicativo de Windows que abre a interface de TV do YouTube (`youtube.com/tv`) em tela cheia e
 permite controlá-la com joystick, celular ou teclado.
 
+![Busca na interface de TV, aberta no Telona](docs/navegar.jpg)
+
+| Compartilhar: aponte a câmera e veja o vídeo no celular | Ajuda, com todos os controles |
+|---|---|
+| ![QR code para abrir o vídeo no celular](docs/compartilhar.jpg) | ![Painel de ajuda do Telona](docs/ajuda.jpg) |
+
 > **Aviso:** projeto independente e gratuito, sem vínculo, patrocínio ou aprovação do YouTube ou do Google.
 > YouTube é marca registrada do Google LLC, citada aqui apenas para descrever o que o app abre.
 >
@@ -21,16 +27,19 @@ permite controlá-la com joystick, celular ou teclado.
    [último release](https://github.com/ViniciusFeliciano12/Telona/releases/latest).
 2. Abra o arquivo. Se aparecer "O Windows protegeu o computador", clique em **Mais informações** > **Executar assim mesmo**:
    o aviso surge porque o instalador não tem assinatura digital.
-3. Siga as etapas. A permissão de administrador serve para instalar o app e liberar no firewall o controle pelo celular,
-   só para a rede local.
+3. Siga as etapas. O Telona é instalado só para o seu usuário, sem permissão de administrador. Ela só é pedida se você
+   marcar a opção do celular, que cria uma regra no firewall, ou se for preciso remover uma versão antiga.
+
+Até a 0.2.1, o Telona era instalado para todos os usuários. Ao abrir o instalador novo, ele oferece remover a cópia antiga e
+mantém o login. Se você só atualizar pelo app, a instalação continua para todos e o Windows pede permissão a cada versão.
 
 Requer Windows 10 (1809 ou mais novo) ou 11, 64 bits. O .NET já vem no instalador, que também baixa o WebView2 se faltar.
 
 ### Atualizações
 
-Ao abrir, o Telona procura uma versão nova no GitHub. Se houver, ele baixa, confere o SHA-256, instala e reabre; o Windows
-pede permissão de administrador nessa hora. Sem internet, com "Agora não" ou com a permissão recusada, ele abre a versão
-atual e tenta de novo na próxima vez.
+Ao abrir, o Telona procura uma versão nova no GitHub. Se houver, ele baixa, confere o SHA-256 e
+instala em segundo plano, com o progresso na própria tela de abertura, e reabre já atualizado. Sem internet, com "Agora não"
+ou se algo falhar, ele abre a versão atual e tenta de novo na próxima vez.
 
 Para abrir sem essa busca, desative as atualizações automáticas na ajuda (F1): LB / L1 no controle, F6 no teclado ou o botão
 com o mouse. O Telona passa a ir direto para a TV até você ativá-las de novo. "Buscar agora" (Y / Triângulo ou F5, também na
@@ -110,12 +119,14 @@ desinstalar o Telona.
 2. **Código da TV:** no Telona, Configurações > Vincular com o código da TV; no celular, Transmitir >
    Vincular com o código da TV. Não depende da rede local nem do firewall.
 
-Se o PC não aparecer na lista, o firewall do Windows provavelmente está bloqueando. Execute o instalador de novo com a opção
-"Permitir o controle pelo celular" marcada: ele refaz a liberação só para o Telona e só para a rede local.
+O modo automático precisa de uma liberação no firewall, só para o Telona e só para a rede local. Se você não marcou a opção no
+instalador, abra a ajuda (F1) e escolha "Liberar celular" (RB / R1, F7 ou clique). O Windows pede permissão de administrador
+uma única vez. Sem a liberação, o Telona nem abre as portas.
 
 ### Portas e firewall
 
-O instalador (com a opção do celular marcada) e o `liberar-firewall.ps1` criam só estas duas regras, ambas de entrada:
+O instalador (com a opção do celular marcada), o botão "Liberar celular" da ajuda e o `liberar-firewall.ps1` criam só estas
+duas regras, ambas de entrada:
 
 | Regra | Porta | Para quê |
 |---|---|---|
@@ -126,8 +137,8 @@ O instalador (com a opção do celular marcada) e o `liberar-firewall.ps1` criam
 - O Telona só escuta nessas portas enquanto está aberto. Não usa UPnP para abrir portas no roteador.
 - O DIAL não tem senha, como nas smart TVs: qualquer aparelho da rede local pode abrir ou parar um vídeo. Pedidos vindos
   de sites são recusados.
-- Antes de criar as regras, os dois removem as que já existem para o mesmo `Telona.exe`, porque um bloqueio antigo do Windows
-  venceria a liberação. Desinstalar o Telona também remove as regras.
+- Antes de criar as regras, são removidas as que já existem para o mesmo `Telona.exe`, porque um bloqueio antigo do Windows
+  venceria a liberação. Desinstalar o Telona também remove as regras, com permissão de administrador.
 
 Para conferir, no PowerShell como administrador:
 
@@ -166,6 +177,7 @@ Essa cópia não se atualiza sozinha nem se oferece para abrir links. Para liber
 - `LauncherView.cs` / `Updater.cs`: tela de abertura e atualização pelo GitHub.
 - `TvView.cs` / `TvViewHandler.cs`: controle MAUI sobre o WebView2 nativo, envio de teclas e navegação restrita ao YouTube.
 - `Platforms/Windows/Program.cs` / `App.xaml.cs`: entrada do app, links recebidos e instância única.
+- `Firewall.cs`: verifica e cria, a pedido, as regras que o celular exige.
 - `Links.cs` / `Browser.cs`: leitura dos links do YouTube e repasse dos demais ao navegador.
 - `AppPaths.cs`: pasta de dados, separada para o repasse de links não carregar a interface.
 - `Web/inject.js`: leitura do controle, mouse, atalhos do teclado, painel de ajuda, avisos e estado do vídeo para o cartão de mídia.

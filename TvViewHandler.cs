@@ -83,7 +83,7 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
         core.WebResourceRequested += OnDialData;
 
         await core.AddScriptToExecuteOnDocumentCreatedAsync(Resource("inject.js")
-            .Replace("\"__CONFIG__\"", JsonSerializer.Serialize(new { deviceName = dial.FriendlyName, dial = dial.IsRunning })));
+            .Replace("\"__CONFIG__\"", JsonSerializer.Serialize(new { deviceName = dial.FriendlyName })));
 
         _ready = true;
         GoToTv(_pendingQuery);
@@ -148,8 +148,9 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
                 case "fullscreen": VirtualView?.RequestFullscreen(); break;
                 case "share": await ShareAsync(sender, Text(msg, "video"), Text(msg, "list")); break;
                 case "media": VirtualView?.UpdateMedia(msg.GetProperty("state")); break;
-                case "status": SendStatus(sender); break;
-                case "autoUpdate": Updater.AutoCheck = !Updater.AutoCheck; SendStatus(sender); break;
+                case "status": SendStatus(); break;
+                case "allowPhone": VirtualView?.RequestPhone(); break;
+                case "autoUpdate": Updater.AutoCheck = !Updater.AutoCheck; SendStatus(); break;
                 case "checkUpdate": VirtualView?.RequestUpdateCheck(); break;
                 case "defaultApp": Browser.OpenDefaultAppSettings(); break;
                 case "restoreBrowser": Browser.OpenRestoreSettings(); break;
@@ -167,13 +168,15 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(ViewMapper)
     private static string? Text(JsonElement msg, string name) =>
         msg.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
-    /// <summary>Situação dos links e das atualizações, para o painel de ajuda; a dos links pode mudar no Windows a qualquer momento.</summary>
-    private static void SendStatus(CoreWebView2 core)
+    /// <summary>Situação do celular, dos links e das atualizações, para o painel de ajuda; a dos links pode mudar no Windows a qualquer momento.</summary>
+    public void SendStatus()
     {
+        if (!_ready || Core is not { } core || VirtualView is null) return;
         Browser.RememberDefault();
         core.PostWebMessageAsJson(JsonSerializer.Serialize(new
         {
             type = "status",
+            phone = VirtualView.Dial.IsRunning ? "on" : Firewall.IsAllowed ? "failed" : "blocked",
             links = new { available = Browser.CanBeDefault, active = Browser.IsDefault, browser = Browser.FallbackName },
             updates = new { available = Updater.IsInstalled, auto = Updater.AutoCheck, version = Updater.Current.ToString() },
         }));

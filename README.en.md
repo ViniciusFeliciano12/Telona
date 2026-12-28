@@ -5,6 +5,12 @@
 A Windows app that opens YouTube's TV interface (`youtube.com/tv`) in full screen and lets you control it with a gamepad,
 your phone, a keyboard or a mouse. The app and installer are in Brazilian Portuguese only for now.
 
+![Searching in the TV interface, open in Telona](docs/navegar.jpg)
+
+| Share: point your camera to watch the video on your phone | Help, with all the controls |
+|---|---|
+| ![QR code that opens the video on a phone](docs/compartilhar.jpg) | ![Telona help panel](docs/ajuda.jpg) |
+
 > **Notice:** this is a free, independent project, not affiliated with, sponsored by or endorsed by YouTube or Google.
 > YouTube is a trademark of Google LLC, mentioned here only to describe what the app opens.
 >
@@ -19,13 +25,16 @@ your phone, a keyboard or a mouse. The app and installer are in Brazilian Portug
 1. Download `Telona-<version>-instalador.exe` from the
    [latest release](https://github.com/ViniciusFeliciano12/Telona/releases/latest).
 2. Run it. If "Windows protected your PC" appears, click **More info** > **Run anyway**: the installer is not digitally signed.
-3. Follow the steps. Administrator permission is used to install the app and to allow phone control through the firewall,
-   for the local network only.
+3. Follow the steps. Telona is installed for your user only, without administrator permission. Windows asks for it only if you
+   check the phone option, which adds a firewall rule, or if an older version has to be removed.
+
+Up to 0.2.1, Telona was installed for all users. The new installer offers to remove that copy and keeps your sign-in. If you only
+update from inside the app, it stays installed for all users and Windows asks for permission on every update.
 
 Requires 64-bit Windows 10 (1809 or later) or 11. .NET is bundled, and the installer downloads WebView2 if it is missing.
 
-When it opens, Telona checks GitHub for a new version, verifies its SHA-256 and installs it; Windows asks for administrator
-permission. To skip this check, turn automatic updates off in help (F1) with LB / L1, F6 or the button; the same control turns
+When it opens, Telona checks GitHub for a new version, verifies its SHA-256 and installs it in the background,
+showing the progress on its own splash screen, then reopens. To skip this check, turn automatic updates off in help (F1) with LB / L1, F6 or the button; the same control turns
 them back on. "Buscar agora" (Y / Triangle or F5, also in help) checks for a new version right away, even with automatic updates
 off. Version 0.1.0 cannot update itself: install the new version over it. Your sign-in is kept.
 
@@ -52,9 +61,14 @@ Sign in as you would on a TV, with the QR code or the code on screen. To open in
 2. **TV code:** get the code in Telona under YouTube's Settings > Link with TV code, then enter it in the phone app under
    Cast > Link with TV code. This does not depend on the local network or the firewall.
 
+The automatic mode needs a firewall rule, for Telona and the local network only. If you did not check the option in the installer,
+open help (F1) and choose "Liberar celular" (RB / R1, F7 or click). Windows asks for administrator permission once. Without the
+rule, Telona does not open the ports at all.
+
 ### Ports and firewall
 
-The installer (with the phone option checked) and `liberar-firewall.ps1` create only these two inbound rules:
+The installer (with the phone option checked), the "Liberar celular" button in help and `liberar-firewall.ps1` create only these
+two inbound rules:
 
 | Rule | Port | Purpose |
 |---|---|---|
@@ -65,8 +79,8 @@ The installer (with the phone option checked) and `liberar-firewall.ps1` create 
 - Telona listens on these ports only while it is open. It does not use UPnP to open ports on your router.
 - DIAL has no password, as on smart TVs: any device on the local network can start or stop a video. Requests coming from
   websites are refused.
-- Before creating the rules, both remove any existing ones for the same `Telona.exe`, because an old Windows block rule would
-  override them. Uninstalling Telona also removes the rules.
+- Any existing rules for the same `Telona.exe` are removed first, because an old Windows block rule would
+  override them. Uninstalling Telona also removes the rules, with administrator permission.
 
 ## Opening YouTube links in Telona
 

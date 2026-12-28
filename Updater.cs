@@ -139,29 +139,52 @@ public sealed class Updater(string dataDir)
         Convert.ToHexString(await SHA256.HashDataAsync(stream, ct)).Equals(release.Sha256, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Abre o instalador. True: ele assumiu e o app deve fechar já (ele reabre o app no final).
+    /// Roda o instalador oculto. Ele extrai a versão nova ao lado desta, informando a porcentagem.
+    /// True: só falta trocar as pastas, e o app deve fechar já (o instalador o reabre).
     /// False: a permissão de administrador foi recusada ou ele falhou, e o app segue na versão atual.
     /// </summary>
-    public async Task<bool> InstallAsync(string installer, Release release)
+    public async Task<bool> InstallAsync(string installer, Release release, Action<int> progress)
     {
         // Aberto sem compartilhar escrita até o fim: ninguém troca o arquivo depois de conferido.
         await using var locked = new FileStream(installer, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (!await MatchesAsync(locked, release, CancellationToken.None)) return false;
 
+        var percentFile = Path.Combine(_dir, "progresso");
+        File.Delete(percentFile);
         using var setup = Process.Start(new ProcessStartInfo(installer,
-            $"/SILENT /SUPPRESSMSGBOXES /NORESTART /ATUALIZAR=1 {(IsPerUserInstall() ? "/CURRENTUSER" : "/ALLUSERS")} /DIR=\"{InstallDir}\"")
+            $"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ATUALIZAR=2 /PROGRESSO=\"{percentFile}\" {(IsPerUserInstall ? "/CURRENTUSER" : "/ALLUSERS")} /DIR=\"{InstallDir}\"")
             { UseShellExecute = true });
         if (setup is null) return false;
+        var last = -1;
         while (!setup.HasExited)
         {
-            if (IsInstallerReady()) return true;
+            if (IsInstallerReady())
+            {
+                Native.AllowSetForegroundWindow(-1); // para a versão nova abrir na frente
+                return true;
+            }
+            if (ReadPercent(percentFile) is { } percent && percent != last) progress(last = percent);
             await Task.Delay(150);
         }
         return false;
     }
 
+    private static int? ReadPercent(string file)
+    {
+        try
+        {
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(stream);
+            return int.TryParse(reader.ReadToEnd(), out var percent) ? Math.Clamp(percent, 0, 100) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; } // ainda não criado
+    }
+
+    /// <summary>Instalado só para este usuário: atualizar não exige administrador.</summary>
+    public static bool IsPerUserInstall { get; } = FindPerUserInstall();
+
     // Sem isso, atualizar uma cópia instalada só para o usuário criaria outra, para todos, em Arquivos de Programas.
-    private static bool IsPerUserInstall()
+    private static bool FindPerUserInstall()
     {
         using var root = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall");
         return root?.GetSubKeyNames().Any(name =>

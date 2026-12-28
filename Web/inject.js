@@ -56,6 +56,7 @@
       else if (phase === 'down' && i === 2 && panel !== sharePanel) send('exit');
       else if (phase === 'down' && i === 3 && updatesReady()) send('checkUpdate');
       else if (phase === 'down' && i === 4 && updatesReady()) send('autoUpdate');
+      else if (phase === 'down' && i === 5 && phoneBlocked()) send('allowPhone');
       return;
     }
     if (b.key) {
@@ -87,18 +88,18 @@
     return n;
   };
   const FONT = 'font-family:"Segoe UI",sans-serif;color:#f1f1f1;';
-  let panel = null, sharePanel = null, linksBox = null, updatesBox = null, toastEl = null;
+  let panel = null, sharePanel = null, linksBox = null, updatesBox = null, phoneBox = null, toastEl = null;
 
   function toast(text) {
     if (!document.body) return;
     toastEl?.remove();
-    const t = toastEl = el('div', FONT + 'position:fixed;z-index:2147483647;bottom:5vh;left:50%;transform:translateX(-50%);' +
+    const t = toastEl = el('div', FONT + 'position:fixed;z-index:2147483647;' + (panel ? 'top:1.5vh' : 'bottom:5vh') + ';left:50%;transform:translateX(-50%);' +
       'background:#282828;padding:1.6vh 3vh;border-radius:1.2vh;font-size:2.4vh', text);
     document.body.append(t);
     setTimeout(() => t.remove(), 3500);
   }
 
-  function closePanel() { panel?.remove(); panel = sharePanel = linksBox = updatesBox = null; }
+  function closePanel() { panel?.remove(); panel = sharePanel = linksBox = updatesBox = phoneBox = null; }
   const OVERLAY = FONT + 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.8);display:grid;place-content:center;font-size:1.8vh';
 
   function togglePanel() {
@@ -108,6 +109,7 @@
     const title = (t) => el('div', 'font-size:3vh;font-weight:600;margin:0 0 1.5vh', t);
     linksBox = el('div', 'display:none');
     updatesBox = el('div', 'display:none');
+    phoneBox = el('div', 'color:#ccc;margin:0 0 2vh;line-height:1.5');
     panel = el('div', OVERLAY,
       el('div', 'background:#212121;border-radius:2vh;padding:4vh;display:flex;gap:4vh;max-width:92vw;box-sizing:border-box',
         el('div', '', title('Controle'),
@@ -123,11 +125,9 @@
           row('Clique', 'Selecionar (segure: opções)'), row('Botão direito', 'Voltar'),
           row('Roda', 'Navegar na vertical'), row('Shift + roda', 'Percorrer a fileira')),
         el('div', 'width:34vh', title('Celular'),
-          el('p', 'color:#ccc;margin:0 0 2vh;line-height:1.5', config.dial
-            ? `Na mesma rede, abra o app do YouTube, toque em Transmitir e escolha "${config.deviceName}".`
-            : 'A descoberta automática não pôde ser iniciada neste PC. Use o código da TV abaixo.'),
+          phoneBox,
           el('p', 'color:#ccc;margin:0;line-height:1.5',
-            'Se não aparecer: aqui, abra Configurações › Vincular com o código da TV; no celular, Transmitir › Vincular com o código da TV.'))),
+            'Sem depender da rede: aqui, abra Configurações › Vincular com o código da TV; no celular, Transmitir › Vincular com o código da TV.'))),
       linksBox, updatesBox,
       el('div', 'display:flex;gap:2vh;justify-content:center;margin-top:3vh',
         actButton('panel', 'Fechar (B / Esc)'), actButton('fullscreen', 'Tela cheia (View / F11)'),
@@ -156,6 +156,16 @@
           : `Opcional. O Telona vira o app padrão de todos os links do Windows e repassa ao ${browser} os que não são de vídeos do YouTube.`,
       active ? actButton('restoreBrowser', 'Restaurar navegador padrão') : actButton('defaultApp', 'Ativar nas Configurações do Windows'));
   }
+
+  function showPhone(state) {
+    if (!phoneBox || phoneBox.dataset.state === state) return;
+    phoneBox.dataset.state = state;
+    phoneBox.replaceChildren(state === 'on' ? `Na mesma rede, abra o app do YouTube, toque em Transmitir e escolha "${config.deviceName}".`
+      : state === 'failed' ? 'A descoberta automática não pôde ser iniciada neste PC. Use o código da TV abaixo.'
+      : 'Para o celular encontrar este PC, libere o Telona no firewall, só para a rede local. O Windows pede permissão de administrador.');
+    if (state === 'blocked') phoneBox.append(el('div', 'display:flex;margin-top:1vh', actButton('allowPhone', 'Liberar celular (RB / F7)')));
+  }
+  const phoneBlocked = () => phoneBox?.dataset.state === 'blocked';
 
   function showUpdates({ available, auto, version }) {
     if (!updatesBox || !available) return;
@@ -187,7 +197,7 @@
 
   webview.addEventListener('message', ({ data }) => {
     if (data?.type === 'media') { mediaCommand(data); return; }
-    if (data?.type === 'status') { showLinks(data.links); showUpdates(data.updates); return; }
+    if (data?.type === 'status') { showPhone(data.phone); showLinks(data.links); showUpdates(data.updates); return; }
     if (data?.type === 'toast') { toast(data.text); return; }
     if (data?.type !== 'share' || !document.body) return;
     closePanel();
@@ -273,6 +283,7 @@
       else if (e.key === 'F4' && panel !== sharePanel) send('exit');
       else if (e.key === 'F5' && !e.repeat && updatesReady()) send('checkUpdate');
       else if (e.key === 'F6' && !e.repeat && updatesReady()) send('autoUpdate');
+      else if (e.key === 'F7' && !e.repeat && phoneBlocked()) send('allowPhone');
     }
     // Na busca, letras e Backspace pertencem ao texto.
     else if (shortcut && !e.ctrlKey && !e.altKey && !e.metaKey && !typing()) shortcut(e);
@@ -317,7 +328,7 @@
     b.dataset.telonaAct = act;
     return b;
   };
-  const ACTIONS = { panel: togglePanel, close: closePanel, share, defaultApp: () => send('defaultApp'), restoreBrowser: () => send('restoreBrowser'), checkUpdate: () => send('checkUpdate'), autoUpdate: () => send('autoUpdate'), fullscreen: () => send('fullscreen'), back: () => tapKey('Escape'), exit: () => send('exit') };
+  const ACTIONS = { panel: togglePanel, close: closePanel, share, defaultApp: () => send('defaultApp'), restoreBrowser: () => send('restoreBrowser'), allowPhone: () => send('allowPhone'), checkUpdate: () => send('checkUpdate'), autoUpdate: () => send('autoUpdate'), fullscreen: () => send('fullscreen'), back: () => tapKey('Escape'), exit: () => send('exit') };
 
   function showMouse() {
     if (!document.body) return;

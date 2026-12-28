@@ -14,7 +14,7 @@ namespace Telona;
 /// </summary>
 public sealed partial class DialServer : IDisposable
 {
-    private const int Port = 47321;
+    public const int Port = 47321;
     private const int MaxHeader = 8192, MaxBody = 4096;
     private const string ServiceType = "urn:dial-multiscreen-org:service:dial:1";
     private static readonly IPAddress Multicast = IPAddress.Parse("239.255.255.250");
@@ -44,6 +44,7 @@ public sealed partial class DialServer : IDisposable
 
     public void Start()
     {
+        if (IsRunning) return;
         try
         {
             _http = new TcpListener(IPAddress.Any, Port);

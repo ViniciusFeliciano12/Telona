@@ -2,17 +2,18 @@
 #define App "Telona"
 #define Porta "47321"
 #define Regra "Telona (celular)"
+#define Id "2F4E9A16-83D7-4C1B-A6E2-9D50C7B1E834"
 
 [Setup]
-AppId={{2F4E9A16-83D7-4C1B-A6E2-9D50C7B1E834}
+AppId={{{#Id}}
 AppName={#App}
 AppVersion={#Versao}
 AppVerName={#App} {#Versao}
 VersionInfoVersion={#Versao}
 DefaultDirName={autopf}\{#App}
 DisableProgramGroupPage=yes
-; Administrador: necessario para a regra de firewall do controle pelo celular.
-PrivilegesRequired=admin
+; So para o usuario, sem administrador. /ALLUSERS atualiza quem instalou para todos, como era ate a 0.2.1.
+PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=commandline
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -22,7 +23,7 @@ AppMutex=Local\Telona.Running
 OutputDir=saida
 OutputBaseFilename=Telona-{#Versao}-instalador
 SetupIconFile={#Icone}
-UninstallDisplayIcon={app}\Telona.exe
+UninstallDisplayIcon={app}\programa\Telona.exe
 UninstallDisplayName={#App}
 Compression=lzma2/max
 SolidCompression=yes
@@ -35,15 +36,22 @@ Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
-Name: "celular"; Description: "Permitir o controle pelo celular (libera o Telona no firewall, só para a rede local)"; GroupDescription: "Celular:"; Check: IsAdminInstallMode
+Name: "celular"; Description: "Permitir o controle pelo celular (libera o Telona no firewall, só para a rede local; o Windows pede permissão de administrador)"; GroupDescription: "Celular:"; Flags: unchecked
 Name: "links"; Description: "Oferecer o Telona como app padrão de links, para abrir os do YouTube (a escolha é feita depois, no Windows)"; GroupDescription: "Experimental:"; Flags: unchecked
 
 [InstallDelete]
 ; Ao atualizar, evita sobras de arquivos da versao anterior.
+Type: filesandordirs; Name: "{app}\programa"; Check: not IsBackgroundUpdate
+Type: filesandordirs; Name: "{app}\novo"
+
+[UninstallDelete]
+; As atualizacoes trocam a pasta inteira, e nem todos os arquivos dela constam no registro do desinstalador.
 Type: filesandordirs; Name: "{app}\programa"
+Type: filesandordirs; Name: "{app}\novo"
+Type: filesandordirs; Name: "{app}\antigo"
 
 [Files]
-Source: "{#Origem}\*"; DestDir: "{app}\programa"; Excludes: "*.pdb,Microsoft.Web.WebView2*.xml"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Origem}\*"; DestDir: "{code:FilesDir}"; Excludes: "*.pdb,Microsoft.Web.WebView2*.xml"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\{#App}"; Filename: "{app}\programa\Telona.exe"
@@ -72,11 +80,13 @@ Root: HKA; Subkey: "Software\Telona\Capabilities\URLAssociations"; ValueType: st
 Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "Telona"; ValueData: "Software\Telona\Capabilities"; Flags: uninsdeletevalue; Tasks: links
 
 [Run]
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=all program=""{app}\programa\Telona.exe"""; Flags: runhidden; Check: IsAdminInstallMode
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#Regra} TCP"" dir=in action=allow program=""{app}\programa\Telona.exe"" protocol=TCP localport={#Porta} remoteip=LocalSubnet profile=any"; Flags: runhidden; Tasks: celular
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#Regra} UDP"" dir=in action=allow program=""{app}\programa\Telona.exe"" protocol=UDP localport=1900 remoteip=LocalSubnet profile=any"; Flags: runhidden; Tasks: celular
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=all program=""{app}\programa\Telona.exe"""; Flags: runhidden; Check: IsAdminInstallMode and not IsUpdate
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#Regra} TCP"" dir=in action=allow program=""{app}\programa\Telona.exe"" protocol=TCP localport={#Porta} remoteip=LocalSubnet profile=any"; Flags: runhidden; Check: IsAdminInstallMode and not IsUpdate; Tasks: celular
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#Regra} UDP"" dir=in action=allow program=""{app}\programa\Telona.exe"" protocol=UDP localport=1900 remoteip=LocalSubnet profile=any"; Flags: runhidden; Check: IsAdminInstallMode and not IsUpdate; Tasks: celular
+; Instalado so para o usuario, o proprio Telona pede a permissao; nas atualizacoes as regras ja existem.
+Filename: "{app}\programa\Telona.exe"; Parameters: "--liberar-celular"; StatusMsg: "Liberando o controle pelo celular..."; Check: not IsAdminInstallMode and not IsUpdate; Tasks: celular
 Filename: "{app}\programa\Telona.exe"; Description: "{cm:LaunchProgram,{#App}}"; Flags: nowait postinstall skipifsilent runasoriginaluser
-; Atualizacao iniciada pelo proprio Telona: reabre sozinho, sem privilegios de administrador.
+; Atualizacao iniciada pela 0.2.0 ou 0.2.1: reabre sozinho, sem privilegios de administrador.
 Filename: "{app}\programa\Telona.exe"; Parameters: "--atualizado"; Flags: nowait runasoriginaluser; Check: IsSelfUpdate
 
 [UninstallRun]
@@ -86,10 +96,115 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=
 const
   WebView2Key = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
   WebView2Url = 'https://go.microsoft.com/fwlink/p/?LinkId=2124703';
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{{#Id}}_is1';
+  FirewallKey = 'SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules';
+  UrlKey = 'Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\';
 
+var
+  LastPercent: Integer;
+  TasksShown: Boolean;
+
+{ 1: o app fecha antes da instalacao (0.2.0 e 0.2.1). 2: ele mostra o progresso e so fecha para a troca das pastas. }
 function IsSelfUpdate: Boolean;
 begin
   Result := ExpandConstant('{param:ATUALIZAR|0}') = '1';
+end;
+
+function IsBackgroundUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:ATUALIZAR|0}') = '2';
+end;
+
+function IsUpdate: Boolean;
+begin
+  Result := IsSelfUpdate or IsBackgroundUpdate;
+end;
+
+function FilesDir(Param: String): String;
+begin
+  if IsBackgroundUpdate then Result := ExpandConstant('{app}\novo')
+  else Result := ExpandConstant('{app}\programa');
+end;
+
+function WaitAppClosed: Boolean;
+var
+  I: Integer;
+begin
+  Result := True;
+  for I := 1 to 100 do
+  begin
+    if not CheckForMutexes('Local\Telona.Process') then Exit;
+    Sleep(200);
+  end;
+  Result := False;
+end;
+
+{ Sem privilegios de administrador apenas: elevado, nao gravar num caminho que o usuario controla. }
+procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);
+var
+  Percent: Integer;
+begin
+  if not IsBackgroundUpdate or IsAdminInstallMode or (MaxProgress < 100) then Exit;
+  Percent := CurProgress div (MaxProgress div 100);
+  if Percent = LastPercent then Exit;
+  LastPercent := Percent;
+  SaveStringToFile(ExpandConstant('{param:PROGRESSO}'), IntToStr(Percent), False);
+end;
+
+{ Avisa o Telona para fechar, troca as pastas e o reabre. Se a troca falhar, a versao atual continua no lugar. }
+procedure SwapAndReopen;
+var
+  I, Code: Integer;
+  Current, New, Old: String;
+begin
+  Current := ExpandConstant('{app}\programa');
+  New := ExpandConstant('{app}\novo');
+  Old := ExpandConstant('{app}\antigo');
+  CreateMutex('Local\Telona.InstallerReady');
+  if not WaitAppClosed then
+  begin
+    DelTree(New, True, True, True);
+    Exit;
+  end;
+  DelTree(Old, True, True, True);
+  { Os processos do WebView2 demoram um pouco mais para soltar a pasta. }
+  for I := 1 to 50 do
+  begin
+    if RenameFile(Current, Old) then
+    begin
+      if not RenameFile(New, Current) then RenameFile(Old, Current);
+      Break;
+    end;
+    Sleep(200);
+  end;
+  DelTree(New, True, True, True);
+  ExecAsOriginalUser(Current + '\Telona.exe', '--atualizado', '', SW_SHOWNORMAL, ewNoWait, Code);
+  DelTree(Old, True, True, True);
+end;
+
+{ Ate a 0.2.1 a instalacao era para todos os usuarios. Sem remove-la, ficariam duas copias. }
+procedure RemoveAllUsersCopy;
+var
+  Uninstaller: String;
+  Code: Integer;
+begin
+  if IsAdminInstallMode or not RegQueryStringValue(HKLM64, UninstallKey, 'UninstallString', Uninstaller) then Exit;
+  if SuppressibleMsgBox('Há uma versão anterior do Telona instalada para todos os usuários. Remover essa cópia?' + #13#10 +
+    'O login é mantido. O Windows pedirá permissão de administrador só desta vez.', mbConfirmation, MB_YESNO, IDNO) <> IDYES then Exit;
+  if not ShellExec('runas', RemoveQuotes(Uninstaller), '/SILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_SHOWNORMAL, ewWaitUntilTerminated, Code) then
+    MsgBox('A versão anterior não foi removida. Você pode desinstalá-la em Configurações > Aplicativos.', mbInformation, MB_OK);
+end;
+
+{ Quem ja usa o Telona como app padrao de links perderia o registro junto com a copia antiga. }
+procedure CurPageChanged(CurPageID: Integer);
+var
+  ProgId: String;
+begin
+  if (CurPageID <> wpSelectTasks) or TasksShown then Exit;
+  TasksShown := True;
+  if not RegQueryStringValue(HKCU, UrlKey + 'UserChoiceLatest\ProgId', 'ProgId', ProgId) then
+    RegQueryStringValue(HKCU, UrlKey + 'UserChoice', 'ProgId', ProgId);
+  if ProgId = 'Telona.Link' then WizardSelectTasks('links');
 end;
 
 { Avisa o Telona de que a permissao foi dada: ele fecha e a instalacao continua. }
@@ -101,17 +216,10 @@ begin
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
-var
-  I: Integer;
 begin
   Result := '';
-  if not IsSelfUpdate then Exit;
-  for I := 1 to 100 do
-  begin
-    if not CheckForMutexes('Local\Telona.Process') then Exit;
-    Sleep(200);
-  end;
-  Result := 'O Telona não fechou a tempo. Feche-o e tente de novo.';
+  if IsSelfUpdate and not WaitAppClosed then
+    Result := 'O Telona não fechou a tempo. Feche-o e tente de novo.';
 end;
 
 function HasVersion(Root: Integer; Key: String): Boolean;
@@ -131,7 +239,14 @@ procedure CurStepChanged(CurStep: TSetupStep);
 var
   Code: Integer;
 begin
-  if (CurStep <> ssPostInstall) or HasWebView2 then Exit;
+  if CurStep <> ssPostInstall then Exit;
+  if IsBackgroundUpdate then
+  begin
+    SwapAndReopen;
+    Exit;
+  end;
+  RemoveAllUsersCopy;
+  if HasWebView2 then Exit;
   WizardForm.StatusLabel.Caption := 'Instalando o Microsoft Edge WebView2...';
   try
     DownloadTemporaryFile(WebView2Url, 'webview2.exe', '', nil);
@@ -144,10 +259,30 @@ begin
       'Baixe em https://developer.microsoft.com/microsoft-edge/webview2/', mbError, MB_OK, IDOK);
 end;
 
+{ As regras do firewall so saem com permissao de administrador: pedir apenas se elas existirem. }
+procedure RemoveFirewallRules;
+var
+  Names: TArrayOfString;
+  I, Code: Integer;
+  Rule, Exe: String;
+begin
+  if IsAdminInstallMode or UninstallSilent then Exit;
+  Exe := ExpandConstant('{app}\programa\Telona.exe');
+  if not RegGetValueNames(HKLM64, FirewallKey, Names) then Exit;
+  for I := 0 to GetArrayLength(Names) - 1 do
+    if RegQueryStringValue(HKLM64, FirewallKey, Names[I], Rule) and (Pos('|app=' + Lowercase(Exe) + '|', Lowercase(Rule)) > 0) then
+    begin
+      ShellExec('runas', ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name=all program="' + Exe + '"',
+        '', SW_HIDE, ewWaitUntilTerminated, Code);
+      Exit;
+    end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Data: String;
 begin
+  if CurUninstallStep = usUninstall then RemoveFirewallRules;
   if CurUninstallStep <> usPostUninstall then Exit;
   Data := ExpandConstant('{localappdata}\Telona');
   if DirExists(Data) and (SuppressibleMsgBox('Apagar também o login e as preferências do Telona?' + #13#10 +

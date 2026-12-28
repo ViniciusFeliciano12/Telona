@@ -80,7 +80,12 @@ public class LauncherView : Grid
     {
         const double mb = 1024 * 1024;
         var fraction = Math.Clamp((double)done / total, 0, 1);
-        SetText(status, $"{fraction:P0}  ·  {done / mb:F0} de {total / mb:F0} MB");
+        SetProgress(status, fraction, $"{fraction:P0}  ·  {done / mb:F0} de {total / mb:F0} MB");
+    }
+
+    public void SetProgress(string status, double fraction, string detail)
+    {
+        SetText(status, detail);
         this.AbortAnimation("busy");
         _fill.TranslationX = 0;
         _fill.WidthRequest = Math.Max(6, BarWidth * fraction);
