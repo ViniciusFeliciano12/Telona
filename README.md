@@ -81,6 +81,8 @@ fechar. As mudanças valem na hora.
 - **Atualizações:** ligar ou desligar a busca ao abrir, ou buscar agora. Só o Telona instalado se atualiza.
 - **Links do YouTube:** abrir no Telona os links clicados no Windows, ou voltar ao navegador. Veja
   [como funciona](#por-qualquer-link-clicado-no-windows-experimental).
+- **Notificações na tela cheia:** silenciadas (padrão), porque o Windows ativa o Não perturbe com um app em tela cheia, ou
+  permitidas, para continuarem aparecendo com o Telona em uso.
 - **Tema:** noturno (padrão), claro ou igual ao Windows. Vale para as telas do Telona: abertura, configurações, ajuda,
   compartilhar e avisos. A interface de TV do YouTube não tem modo claro.
 - **Idioma:** igual ao Windows (padrão), português ou inglês. Vale para as telas do Telona, não para o YouTube.
@@ -212,7 +214,7 @@ repassa as teclas ao `MainViewModel`, que as entrega à tela da frente.
 | `Web` | `inject.js` (controle, mouse, atalhos, painel de compartilhar, avisos e estado do vídeo) |
 | `Celular` | `DialServer` (descoberta e pareamento, DIAL), `Firewall` (regras criadas a pedido) e `PhoneControl` (liga o servidor e atende os pedidos do celular) |
 | `Links` | `Links` (leitura dos links do YouTube), `Browser` (repasse dos demais ao navegador) e `ShareCode` (link e QR code para compartilhar) |
-| `Sistema` | `Updater` e `UpdateFlow` (atualização pelo GitHub e suas etapas), `ITvPlayer` / `TvPlayer` (pedidos do app à TV), `IAppWindow` / `AppWindow` (tela cheia e vinda para a frente), `AppSettings` (tema e idioma escolhidos), `Lang` (textos em português e inglês), `MediaCard` / `AudioIdentity` (cartão de mídia e mixer do Windows), `AppPaths` (pasta de dados) e `Native` (funções do Windows) |
+| `Sistema` | `Updater` e `UpdateFlow` (atualização pelo GitHub e suas etapas), `ITvPlayer` / `TvPlayer` (pedidos do app à TV), `IAppWindow` / `AppWindow` (tela cheia, notificações nela e vinda para a frente), `AppSettings` (tema, idioma e notificações escolhidos), `Lang` (textos em português e inglês), `MediaCard` / `AudioIdentity` (cartão de mídia e mixer do Windows), `AppPaths` (pasta de dados) e `Native` (funções do Windows) |
 | `Platforms/Windows` | Entrada do app, links recebidos e instância única |
 | `instalador`, `scripts` | Script do Inno Setup, geração do instalador e liberação do firewall |
 

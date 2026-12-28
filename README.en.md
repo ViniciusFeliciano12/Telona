@@ -68,6 +68,8 @@ Changes apply right away.
 - **Updates:** turn the check at startup on or off, or check now. Only the installed Telona updates itself.
 - **YouTube links:** open links clicked in Windows in Telona, or go back to your browser. See
   [how it works](#opening-youtube-links-in-telona).
+- **Notifications in full screen:** muted (default), because Windows turns on Do not disturb while an app is in full screen, or
+  allowed, so they keep showing while you use Telona.
 - **Theme:** dark (default), light or same as Windows. It applies to Telona's own screens: splash, settings, help, sharing and
   messages. YouTube's TV interface has no light mode.
 - **Language:** same as Windows (default), Portuguese or English. It applies to Telona's own screens, not to YouTube.
@@ -171,7 +173,7 @@ keys on to `MainViewModel`, which hands them to the view in front.
 | `Web` | `inject.js` (gamepad, mouse, shortcuts, share panel, notices and video state) |
 | `Celular` (phone) | `DialServer` (discovery and pairing, DIAL), `Firewall` (rules created on request) and `PhoneControl` (starts the server and handles requests from the phone) |
 | `Links` | `Links` (parsing YouTube links), `Browser` (passing other links to the browser) and `ShareCode` (link and QR code for sharing) |
-| `Sistema` (system) | `Updater` and `UpdateFlow` (updating from GitHub and its steps), `ITvPlayer` / `TvPlayer` (requests from the app to the TV), `IAppWindow` / `AppWindow` (full screen and bringing the window to the front), `AppSettings` (chosen theme and language), `Lang` (Portuguese and English text), `MediaCard` / `AudioIdentity` (Windows media card and volume mixer), `AppPaths` (data folder) and `Native` (Windows functions) |
+| `Sistema` (system) | `Updater` and `UpdateFlow` (updating from GitHub and its steps), `ITvPlayer` / `TvPlayer` (requests from the app to the TV), `IAppWindow` / `AppWindow` (full screen, notifications in it and bringing the window to the front), `AppSettings` (chosen theme, language and notifications), `Lang` (Portuguese and English text), `MediaCard` / `AudioIdentity` (Windows media card and volume mixer), `AppPaths` (data folder) and `Native` (Windows functions) |
 | `Platforms/Windows` | App entry point, incoming links and single instance |
 | `instalador` (installer), `scripts` | Inno Setup script, installer build and firewall rules |
 

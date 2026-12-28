@@ -10,7 +10,8 @@ public enum LanguageChoice { System, Portuguese, English }
 /// <summary>Escolhas do usuário, guardadas na pasta de dados. A busca automática por atualização fica no <see cref="Updater"/>.</summary>
 public static class AppSettings
 {
-    private sealed record Data(ThemeChoice Theme = ThemeChoice.Dark, LanguageChoice Language = LanguageChoice.System);
+    private sealed record Data(ThemeChoice Theme = ThemeChoice.Dark, LanguageChoice Language = LanguageChoice.System,
+        bool NotificationsInFullscreen = false);
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
     private static readonly string File = Path.Combine(AppPaths.Data, "configuracoes.json");
@@ -22,6 +23,9 @@ public static class AppSettings
     public static ThemeChoice Theme { get => _data.Theme; set => Save(_data with { Theme = value }); }
 
     public static LanguageChoice Language { get => _data.Language; set => Save(_data with { Language = value }); }
+
+    /// <summary>Desligado, vale o padrão do Windows: silenciar as notificações enquanto houver um app em tela cheia.</summary>
+    public static bool NotificationsInFullscreen { get => _data.NotificationsInFullscreen; set => Save(_data with { NotificationsInFullscreen = value }); }
 
     private static Data Load()
     {

@@ -25,6 +25,11 @@ public partial class SettingsViewModel : OverlayViewModel
                         : Lang.T("Ativar no Windows", "Turn on in Windows"),
                     () => false, ChangeLinks, CanChangeLinks)),
         };
+        rows.Add(new(() => Lang.T("Notificações na tela cheia", "Notifications in full screen"),
+            () => Lang.T("Silenciadas: o Windows ativa o Não perturbe enquanto o Telona está em tela cheia",
+                "Muted: Windows turns on Do not disturb while Telona is in full screen"),
+            new SettingOption(() => Lang.T("Permitidas", "Allowed"), () => AppSettings.NotificationsInFullscreen, () => AppSettings.NotificationsInFullscreen = true),
+            new SettingOption(() => Lang.T("Silenciadas", "Muted"), () => !AppSettings.NotificationsInFullscreen, () => AppSettings.NotificationsInFullscreen = false)));
         rows.Add(new(() => Lang.T("Tema", "Theme"),
             () => Lang.T("Vale para as telas do Telona; o YouTube na TV é sempre escuro", "For Telona's own screens; YouTube on TV is always dark"),
             ThemeOption(ThemeChoice.Dark, "Noturno", "Dark"),

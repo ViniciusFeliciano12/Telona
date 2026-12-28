@@ -28,6 +28,78 @@ internal static class Native
     [DllImport("user32.dll")]
     public static extern bool SetForegroundWindow(nint window);
 
+    /// <summary>Documentada em ITaskbarList2::MarkFullscreenWindow.</summary>
+    public const string NotFullscreenForShell = "NonRudeHWND";
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SetPropW")]
+    public static extern bool SetProp(nint window, string name, nint value);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "RemovePropW")]
+    public static extern nint RemoveProp(nint window, string name);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
+
+    [DllImport("user32.dll")]
+    public static extern nint GetForegroundWindow();
+
+    private delegate void WinEventProc(nint hook, uint kind, nint window, int item, int child, uint thread, uint time);
+
+    [DllImport("user32.dll")]
+    private static extern nint SetWinEventHook(uint first, uint last, nint module, WinEventProc callback, uint process, uint thread, uint flags);
+
+    private static WinEventProc? _foregroundChanged; // o Windows guarda só o ponteiro; sem isto, seria coletado
+
+    /// <summary>Avisa, na thread que chamou, sempre que outra janela passa a ser a que está em uso.</summary>
+    public static void OnForegroundChanged(Action action)
+    {
+        const uint systemForeground = 0x0003;
+        _foregroundChanged = (_, _, _, _, _, _, _) => action();
+        SetWinEventHook(systemForeground, systemForeground, 0, _foregroundChanged, 0, 0, 0);
+    }
+
+    [DllImport("user32.dll")]
+    private static extern int GetWindowLong(nint window, int index);
+
+    private const uint OnlyOrder = 0x0001 | 0x0002 | 0x0010; // sem mudar tamanho, posição nem foco
+
+    public static void PutOnTop(nint window) => SetWindowPos(window, -1, 0, 0, 0, 0, OnlyOrder);
+
+    /// <summary>Sai do topo e fica atrás da janela em uso; só sair a deixaria na frente de todas as comuns.</summary>
+    public static void LeaveTop(nint window)
+    {
+        SetWindowPos(window, -2, 0, 0, 0, 0, OnlyOrder);
+        var current = GetForegroundWindow();
+        var isTopmost = (GetWindowLong(current, -20) & 0x0008) != 0; // estas já ficam na frente
+        if (current != 0 && current != window && !isTopmost) SetWindowPos(window, current, 0, 0, 0, 0, OnlyOrder);
+    }
+
+    /// <summary>Diz ao Windows se a janela está em tela cheia. Vale na hora, sem esperar que ela mude de tamanho.</summary>
+    public static void MarkFullscreen(nint window, bool fullscreen)
+    {
+        try
+        {
+            var taskbar = (ITaskbarList2)new TaskbarList();
+            taskbar.HrInit();
+            taskbar.MarkFullscreenWindow(window, fullscreen);
+        }
+        catch (COMException) { } // sem a barra de tarefas (Explorer fechado), não há o que avisar
+    }
+
+    [ComImport, Guid("56FDF344-FD6D-11d0-958A-006097C9A090")]
+    private class TaskbarList;
+
+    [ComImport, Guid("602D4995-B13A-429b-A66E-1935E44F4317"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface ITaskbarList2
+    {
+        void HrInit();
+        void AddTab(nint window);
+        void DeleteTab(nint window);
+        void ActivateTab(nint window);
+        void SetActiveAlt(nint window);
+        void MarkFullscreenWindow(nint window, [MarshalAs(UnmanagedType.Bool)] bool fullscreen);
+    }
+
     public static void TapKey(byte key)
     {
         keybd_event(key, 0, 0, 0);
