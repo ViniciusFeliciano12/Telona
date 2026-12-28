@@ -1,0 +1,41 @@
+:root { --fundo: #0f0f0f; --painel: #1a1a1a; --linha: #333; --texto: #f1f1f1; --suave: #a9b3bb; --azul: #4cc2ff; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: linear-gradient(#17303f, var(--fundo) 640px) no-repeat var(--fundo); color: var(--texto); font: 1.0625rem/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+a { color: var(--azul); }
+a:focus-visible { outline: 3px solid var(--texto); outline-offset: 3px; border-radius: 6px; }
+header, main, footer { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding-top: 20px; }
+.marca { display: flex; align-items: center; gap: 8px; font-size: 1.25rem; font-weight: 600; color: var(--texto); text-decoration: none; }
+nav { display: flex; gap: 20px; }
+nav a { color: var(--suave); text-decoration: none; padding: 6px 0; }
+nav a:hover, nav a[aria-current] { color: var(--texto); }
+nav a[aria-current] { box-shadow: 0 2px var(--azul); }
+h1 { font-size: clamp(2rem, 5.4vw, 3.5rem); line-height: 1.1; font-weight: 700; letter-spacing: -.02em; max-width: 17ch; margin: 64px 0 20px; text-wrap: balance; }
+h2 { font-size: 1.75rem; line-height: 1.25; margin: 88px 0 20px; text-wrap: balance; }
+h3 { font-size: 1.0625rem; margin: 0 0 4px; }
+p { max-width: 66ch; margin: 0 0 16px; }
+.abre { font-size: 1.25rem; color: #d5dde3; }
+.nota { color: var(--suave); font-size: .9375rem; }
+.acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 28px 0 12px; }
+.baixar { background: var(--azul); color: #06202d; font-weight: 600; text-decoration: none; padding: 13px 26px; border-radius: 99px; }
+.baixar:hover { background: #7ed3ff; }
+/* A TV do logotipo: moldura e pé. */
+.tv { margin: 56px 0 0; }
+.tv img { display: block; width: 100%; height: auto; border: clamp(5px, 1vw, 10px) solid var(--texto); border-radius: clamp(14px, 2.4vw, 26px); }
+.tv::after { content: ""; display: block; width: 34%; height: clamp(5px, 1vw, 10px); margin: clamp(12px, 2vw, 22px) auto 0; background: var(--texto); border-radius: 99px; }
+.tabela { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; color: var(--suave); font-weight: 400; }
+th, td { padding: 11px 16px 11px 0; border-bottom: 1px solid var(--linha); }
+td:nth-child(2) { white-space: nowrap; }
+td img { height: 28px; vertical-align: middle; margin-right: 6px; }
+.recursos { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 28px 48px; }
+.recursos p, .perguntas p { color: var(--suave); margin: 0; }
+.print { display: block; width: 100%; height: auto; border-radius: 12px; margin-top: 40px; }
+ol { padding-left: 1.3em; max-width: 66ch; }
+li { margin-bottom: 8px; }
+.perguntas { display: grid; gap: 28px; }
+footer { margin-top: 96px; padding-top: 24px; padding-bottom: 48px; border-top: 1px solid var(--linha); }
+footer p { color: var(--suave); font-size: .9375rem; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

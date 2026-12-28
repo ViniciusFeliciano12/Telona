@@ -1,6 +1,6 @@
 # Telona
 
-[English](README.en.md)
+[English](README.en.md) · [Página do Telona](https://viniciusfeliciano12.github.io/Telona/)
 
 Aplicativo de Windows que abre a interface de TV do YouTube (`youtube.com/tv`) em tela cheia e
 permite controlá-la com joystick, celular ou teclado. O app e o instalador seguem o idioma do Windows: português,
@@ -229,6 +229,7 @@ repassa as teclas ao `MainViewModel`, que as entrega à tela da frente.
 | `Sistema` | `Updater`, `Release` e `UpdateFlow` (atualização pelo GitHub e suas etapas), `ITvPlayer` / `TvPlayer` (pedidos do app à TV), `IAppWindow` / `AppWindow` (tela cheia, notificações nela e vinda para a frente), `AppSettings` (escolhas do usuário), `ControllerMap` (botões do controle), `SleepTimer` (timer para dormir), `Monitors` (monitores ligados), `Startup` (abrir com o Windows), `CrashGuard` (limite de reaberturas quando o WebView2 cai), `Log` (registro de erros), `Lang` (idioma dos textos), `MediaCard` / `AudioIdentity` (cartão de mídia e mixer do Windows), `AppPaths` (pasta de dados) e `Native` (funções do Windows) |
 | `Platforms/Windows` | Entrada do app, links recebidos e instância única |
 | `instalador`, `scripts` | Script do Inno Setup, geração do instalador e liberação do firewall |
+| `docs` | Página do Telona (GitHub Pages), em português, `en` e `es`, e os prints usados nela e neste arquivo |
 | `testes` | Testes do que não depende da janela, e conferência dos textos nos três idiomas: `dotnet test testes` |
 | `.github/workflows` | A cada envio, testa e compila. Uma tag `v<versão>` gera o instalador e deixa um rascunho de release, para revisar e publicar |
 

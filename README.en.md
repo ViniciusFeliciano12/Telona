@@ -1,6 +1,6 @@
 # Telona
 
-[Português](README.md)
+[Português](README.md) · [Telona website](https://viniciusfeliciano12.github.io/Telona/en/)
 
 A Windows app that opens YouTube's TV interface (`youtube.com/tv`) in full screen and lets you control it with a gamepad,
 your phone, a keyboard or a mouse. The app and the installer follow the Windows
