@@ -367,6 +367,16 @@ begin
   RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\{#App}.Link');
 end;
 
+{ Abrir com o Windows, ligado nas configuracoes do Telona. }
+procedure RemoveStartup;
+var
+  Command: String;
+begin
+  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#App}', Command) and
+    (Pos(Lowercase(ExpandConstant('{app}\')), Lowercase(Command)) > 0) then
+    RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#App}');
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Data: String;
@@ -375,6 +385,7 @@ begin
   begin
     RemoveFirewallRules;
     RemoveLinksRegistration;
+    RemoveStartup;
   end;
   if CurUninstallStep <> usPostUninstall then Exit;
   Data := ExpandConstant('{localappdata}\Telona');

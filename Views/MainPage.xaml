@@ -19,6 +19,7 @@
             FullscreenCommand="{Binding ToggleFullscreenCommand}"
             OpenHelpCommand="{Binding Help.OpenCommand}"
             OpenSettingsCommand="{Binding Settings.OpenCommand}"
+            VideoEndedCommand="{Binding VideoEndedCommand}"
             OverlayKeyCommand="{Binding PressOverlayKeyCommand}" />
 
         <local:OfflineView

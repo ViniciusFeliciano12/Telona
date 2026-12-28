@@ -98,7 +98,7 @@
             <Setter Property="StrokeThickness" Value="1" />
             <Setter Property="Padding" Value="10" />
             <Setter Property="HorizontalOptions" Value="End" />
-            <Setter Property="VerticalOptions" Value="End" />
+            <Setter Property="VerticalOptions" Value="Start" />
         </Style>
         <Style x:Key="SettingRowBorder" TargetType="Border">
             <Setter Property="Stroke" Value="Transparent" />

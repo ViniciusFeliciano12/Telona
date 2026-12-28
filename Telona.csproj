@@ -12,6 +12,8 @@
     <Nullable>enable</Nullable>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
+    <!-- Projeto à parte, com a própria compilação. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);testes/**</DefaultItemExcludes>
 
     <!-- A entrada do app é Platforms\Windows\Program.cs. -->
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
@@ -22,8 +24,8 @@
 
     <ApplicationTitle>Telona</ApplicationTitle>
     <ApplicationId>br.telona.app</ApplicationId>
-    <ApplicationDisplayVersion>0.5.0</ApplicationDisplayVersion>
-    <ApplicationVersion>10</ApplicationVersion>
+    <ApplicationDisplayVersion>0.6.0</ApplicationDisplayVersion>
+    <ApplicationVersion>11</ApplicationVersion>
     <Version>$(ApplicationDisplayVersion)</Version>
     <!-- Onde o app procura versões novas; pode ser trocado na compilação para testar a atualização. -->
     <UpdateFeed Condition="'$(UpdateFeed)' == ''">https://api.github.com/repos/ViniciusFeliciano12/Telona/releases/latest</UpdateFeed>
@@ -31,6 +33,9 @@
   <ItemGroup>
     <MauiIcon Include="Resources\AppIcon\appicon.svg" Color="#0F0F0F" />
     <MauiImage Include="Resources\Images\*.svg" BaseSize="456,456" />
+    <!-- Botões do controle; no app, são citados nos textos como [A], [LB]... (KeyText), e a página recebe alguns (PageConfig). -->
+    <MauiImage Include="Resources\Images\Controle\*.svg" />
+    <EmbeddedResource Include="Resources\Images\Controle\*.svg" LogicalName="%(Filename).svg" />
     <AssemblyMetadata Include="UpdateFeed" Value="$(UpdateFeed)" />
     <EmbeddedResource Include="Web\inject.js" LogicalName="inject.js" />
     <!-- Textos do app, um arquivo por idioma. A classe Texts, com uma propriedade por texto, sai do Texts.resx. -->

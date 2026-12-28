@@ -12,6 +12,30 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Action_Forward" xml:space="preserve">
+    <value>Avanzar</value>
+  </data>
+  <data name="Action_Mute" xml:space="preserve">
+    <value>Silenciar</value>
+  </data>
+  <data name="Action_NextVideo" xml:space="preserve">
+    <value>Video siguiente</value>
+  </data>
+  <data name="Action_None" xml:space="preserve">
+    <value>Nada</value>
+  </data>
+  <data name="Action_PreviousVideo" xml:space="preserve">
+    <value>Video anterior</value>
+  </data>
+  <data name="Action_Rewind" xml:space="preserve">
+    <value>Retroceder</value>
+  </data>
+  <data name="Action_VolumeDown" xml:space="preserve">
+    <value>Bajar el volumen</value>
+  </data>
+  <data name="Action_VolumeUp" xml:space="preserve">
+    <value>Subir el volumen</value>
+  </data>
   <data name="Common_Back" xml:space="preserve">
     <value>Volver</value>
   </data>
@@ -19,7 +43,7 @@
     <value>Cerrar</value>
   </data>
   <data name="Common_CloseKeys" xml:space="preserve">
-    <value>Cerrar (B / Esc)</value>
+    <value>Cerrar ([B] / Esc)</value>
   </data>
   <data name="Common_Settings" xml:space="preserve">
     <value>Configuración</value>
@@ -28,7 +52,7 @@
     <value>No se pudo iniciar WebView2 (Microsoft Edge WebView2 Runtime).</value>
   </data>
   <data name="Help_AllowPhone" xml:space="preserve">
-    <value>Permitir celular (RB / F7)</value>
+    <value>Permitir celular ([RB] / F7)</value>
   </data>
   <data name="Help_ArrowKeys" xml:space="preserve">
     <value>Flechas</value>
@@ -43,19 +67,19 @@
     <value>Pantalla completa / ventana</value>
   </data>
   <data name="Help_FullScreenKeys" xml:space="preserve">
-    <value>Pantalla completa (View / F11)</value>
+    <value>Pantalla completa ([View] / F11)</value>
   </data>
   <data name="Help_Keyboard" xml:space="preserve">
     <value>Teclado</value>
+  </data>
+  <data name="Help_Mouse" xml:space="preserve">
+    <value>Mouse</value>
   </data>
   <data name="Help_MoveAlongRow" xml:space="preserve">
     <value>Recorrer la fila</value>
   </data>
   <data name="Help_MoveVertically" xml:space="preserve">
     <value>Navegar en vertical</value>
-  </data>
-  <data name="Help_Mouse" xml:space="preserve">
-    <value>Mouse</value>
   </data>
   <data name="Help_Navigate" xml:space="preserve">
     <value>Navegar</value>
@@ -79,7 +103,7 @@
     <value>Pausar / reproducir</value>
   </data>
   <data name="Help_QuitKeys" xml:space="preserve">
-    <value>Salir de Telona (X / F4)</value>
+    <value>Salir de Telona ([X] / F4)</value>
   </data>
   <data name="Help_RewindForward" xml:space="preserve">
     <value>Retroceder · avanzar</value>
@@ -91,7 +115,7 @@
     <value>Seleccionar (mantener: opciones)</value>
   </data>
   <data name="Help_SettingsKeys" xml:space="preserve">
-    <value>Configuración (A / F2)</value>
+    <value>Configuración ([A] / F2)</value>
   </data>
   <data name="Help_ShareVideo" xml:space="preserve">
     <value>Compartir el video</value>
@@ -101,9 +125,6 @@
   </data>
   <data name="Help_SpaceKey" xml:space="preserve">
     <value>Espacio / K</value>
-  </data>
-  <data name="Help_Stick" xml:space="preserve">
-    <value>Cruceta / palanca</value>
   </data>
   <data name="Help_ThisHelp" xml:space="preserve">
     <value>Esta ayuda</value>
@@ -136,7 +157,7 @@
     <value>Enlace de YouTube</value>
   </data>
   <data name="Offline_Retry" xml:space="preserve">
-    <value>Reintentar (A / Enter)</value>
+    <value>Reintentar ([A] / Enter)</value>
   </data>
   <data name="Offline_Retrying" xml:space="preserve">
     <value>Reintentando…</value>
@@ -148,7 +169,7 @@
     <value>No se pudo abrir YouTube</value>
   </data>
   <data name="Page_ControllerConnected" xml:space="preserve">
-    <value>Control conectado · Start muestra la ayuda</value>
+    <value>Control conectado · [Start] muestra la ayuda</value>
   </data>
   <data name="Page_ControllerDisconnected" xml:space="preserve">
     <value>Control desconectado</value>
@@ -168,6 +189,9 @@
   <data name="Page_Quit" xml:space="preserve">
     <value>Salir</value>
   </data>
+  <data name="Page_Recovered" xml:space="preserve">
+    <value>YouTube dejó de funcionar y se volvió a abrir</value>
+  </data>
   <data name="Page_SelectToShare" xml:space="preserve">
     <value>Selecciona o abre un video para compartir</value>
   </data>
@@ -176,6 +200,12 @@
   </data>
   <data name="Page_ShareVideo" xml:space="preserve">
     <value>Compartir video</value>
+  </data>
+  <data name="Page_SleepSoonClose" xml:space="preserve">
+    <value>Telona se cerrará en 1 minuto. Para cambiarlo, abre la configuración</value>
+  </data>
+  <data name="Page_SleepSoonPause" xml:space="preserve">
+    <value>El video se pausará en 1 minuto. Para cambiarlo, abre la configuración</value>
   </data>
   <data name="Phone_NotAllowed" xml:space="preserve">
     <value>No se permitió el celular en el firewall</value>
@@ -195,8 +225,20 @@
   <data name="Settings_CheckUpdates" xml:space="preserve">
     <value>Buscar actualización</value>
   </data>
+  <data name="Settings_Controller" xml:space="preserve">
+    <value>Control</value>
+  </data>
+  <data name="Settings_ControllerReset" xml:space="preserve">
+    <value>Restaurar</value>
+  </data>
+  <data name="Settings_ControllerResetTitle" xml:space="preserve">
+    <value>Botones y stick predeterminados</value>
+  </data>
+  <data name="Settings_Display" xml:space="preserve">
+    <value>Visualización</value>
+  </data>
   <data name="Settings_Hint" xml:space="preserve">
-    <value>Flechas: elegir  ·  A / Enter: cambiar</value>
+    <value>Flechas: elegir  ·  [A] / Enter: cambiar  ·  [LB] [RB] / PgUp, PgDn: pestaña</value>
   </data>
   <data name="Settings_Language" xml:space="preserve">
     <value>Idioma</value>
@@ -222,6 +264,39 @@
   <data name="Settings_LinksTurnOn" xml:space="preserve">
     <value>Activar en Windows</value>
   </data>
+  <data name="Settings_Logs" xml:space="preserve">
+    <value>Registro de errores</value>
+  </data>
+  <data name="Settings_LogsDetail" xml:space="preserve">
+    <value>Se queda solo en esta PC y no incluye lo que ves</value>
+  </data>
+  <data name="Settings_LogsOpen" xml:space="preserve">
+    <value>Abrir carpeta</value>
+  </data>
+  <data name="Settings_Monitor" xml:space="preserve">
+    <value>Monitor</value>
+  </data>
+  <data name="Settings_MonitorDetail" xml:space="preserve">
+    <value>Dónde se abre Telona</value>
+  </data>
+  <data name="Settings_MonitorLast" xml:space="preserve">
+    <value>Último usado</value>
+  </data>
+  <data name="Settings_MonitorMain" xml:space="preserve">
+    <value>{0} (principal)</value>
+  </data>
+  <data name="Settings_MonitorMissing" xml:space="preserve">
+    <value>Monitor desconectado</value>
+  </data>
+  <data name="Settings_MonitorUnnamed" xml:space="preserve">
+    <value>Monitor</value>
+  </data>
+  <data name="Settings_MonitorWindows" xml:space="preserve">
+    <value>Elegido por Windows</value>
+  </data>
+  <data name="Settings_No" xml:space="preserve">
+    <value>No</value>
+  </data>
   <data name="Settings_Notifications" xml:space="preserve">
     <value>Notificaciones en pantalla completa</value>
   </data>
@@ -246,6 +321,45 @@
   <data name="Settings_SameAsWindows" xml:space="preserve">
     <value>Igual que Windows</value>
   </data>
+  <data name="Settings_Sleep" xml:space="preserve">
+    <value>Temporizador para dormir</value>
+  </data>
+  <data name="Settings_SleepDetail" xml:space="preserve">
+    <value>Vale hasta que se cierre Telona</value>
+  </data>
+  <data name="Settings_SleepEndOfVideo" xml:space="preserve">
+    <value>Al final del video</value>
+  </data>
+  <data name="Settings_SleepLeft" xml:space="preserve">
+    <value>Faltan {0} min</value>
+  </data>
+  <data name="Settings_SleepOff" xml:space="preserve">
+    <value>Apagado</value>
+  </data>
+  <data name="Settings_StartWithWindows" xml:space="preserve">
+    <value>Abrir con Windows</value>
+  </data>
+  <data name="Settings_StartWithWindowsDetail" xml:space="preserve">
+    <value>Telona se abre al iniciar sesión en Windows</value>
+  </data>
+  <data name="Settings_Stick" xml:space="preserve">
+    <value>Sensibilidad del stick</value>
+  </data>
+  <data name="Settings_StickDetail" xml:space="preserve">
+    <value>Alta: basta un toque leve para navegar</value>
+  </data>
+  <data name="Settings_StickHigh" xml:space="preserve">
+    <value>Alta</value>
+  </data>
+  <data name="Settings_StickLow" xml:space="preserve">
+    <value>Baja</value>
+  </data>
+  <data name="Settings_StickNormal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Settings_System" xml:space="preserve">
+    <value>Sistema</value>
+  </data>
   <data name="Settings_Theme" xml:space="preserve">
     <value>Tema</value>
   </data>
@@ -266,6 +380,18 @@
   </data>
   <data name="Settings_Version" xml:space="preserve">
     <value>Versión {0}</value>
+  </data>
+  <data name="Settings_WhenTimerEnds" xml:space="preserve">
+    <value>Al terminar el temporizador</value>
+  </data>
+  <data name="Settings_WhenTimerEndsClose" xml:space="preserve">
+    <value>Cerrar Telona</value>
+  </data>
+  <data name="Settings_WhenTimerEndsPause" xml:space="preserve">
+    <value>Pausar</value>
+  </data>
+  <data name="Settings_Yes" xml:space="preserve">
+    <value>Sí</value>
   </data>
   <data name="Update_AskPermission" xml:space="preserve">
     <value>Si Windows pide permiso, elige Sí.</value>

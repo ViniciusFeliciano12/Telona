@@ -7,11 +7,18 @@ public enum ThemeChoice { Dark, Light, System }
 
 public enum LanguageChoice { System, Portuguese, English, Spanish }
 
+/// <summary>O que o timer faz ao terminar.</summary>
+public enum SleepAction { Pause, Close }
+
 /// <summary>Escolhas do usuário, guardadas na pasta de dados. A busca automática por atualização fica no <see cref="Updater"/>.</summary>
 public static class AppSettings
 {
     private sealed record Data(ThemeChoice Theme = ThemeChoice.Dark, LanguageChoice Language = LanguageChoice.System,
-        bool NotificationsInFullscreen = false);
+        bool NotificationsInFullscreen = false, string Monitor = WindowsMonitor, string? UsedMonitor = null,
+        SleepAction WhenTimerEnds = SleepAction.Pause, ControllerMap? Controller = null, StickSensitivity Stick = StickSensitivity.Normal);
+
+    /// <summary>Valores de <see cref="Monitor"/> que não são o identificador de um aparelho.</summary>
+    public const string WindowsMonitor = "windows", LastMonitor = "ultimo";
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
     private static readonly string File = Path.Combine(AppPaths.Data, "configuracoes.json");
@@ -27,10 +34,31 @@ public static class AppSettings
     /// <summary>Desligado, vale o padrão do Windows: silenciar as notificações enquanto houver um app em tela cheia.</summary>
     public static bool NotificationsInFullscreen { get => _data.NotificationsInFullscreen; set => Save(_data with { NotificationsInFullscreen = value }); }
 
+    /// <summary>Onde o app abre: <see cref="WindowsMonitor"/>, <see cref="LastMonitor"/> ou o identificador de um monitor.</summary>
+    public static string Monitor { get => _data.Monitor; set => Save(_data with { Monitor = value }); }
+
+    /// <summary>O monitor em que o app esteve por último. Não é uma escolha: mudá-lo não avisa ninguém.</summary>
+    public static string? UsedMonitor
+    {
+        get => _data.UsedMonitor;
+        set { if (value != _data.UsedMonitor) Write(_data = _data with { UsedMonitor = value }); }
+    }
+
+    public static SleepAction WhenTimerEnds { get => _data.WhenTimerEnds; set => Save(_data with { WhenTimerEnds = value }); }
+
+    public static ControllerMap Controller { get => _data.Controller ?? new(); set => Save(_data with { Controller = value }); }
+
+    public static StickSensitivity Stick { get => _data.Stick; set => Save(_data with { Stick = value }); }
+
     private static Data Load()
     {
         try { return JsonSerializer.Deserialize<Data>(System.IO.File.ReadAllText(File), Json) ?? new Data(); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return new Data(); } // ainda não existe ou foi danificado
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return new Data(); } // primeira vez
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            Log.Error("Configurações ilegíveis; valem as padrão", ex);
+            return new Data();
+        }
     }
 
     private static void Save(Data data)
@@ -38,8 +66,13 @@ public static class AppSettings
         if (data == _data) return;
         _data = data;
         Lang.Apply();
-        try { System.IO.File.WriteAllText(File, JsonSerializer.Serialize(data, Json)); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { } // vale até o app fechar
+        Write(data);
         Changed?.Invoke();
+    }
+
+    private static void Write(Data data)
+    {
+        try { System.IO.File.WriteAllText(File, JsonSerializer.Serialize(data, Json)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Error("Configurações não gravadas", ex); } // valem até o app fechar
     }
 }

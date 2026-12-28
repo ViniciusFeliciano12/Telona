@@ -1,0 +1,41 @@
+# Ao enviar uma tag como v0.6.0, gera o instalador e deixa um rascunho de release com ele.
+# Nada chega a quem usa o app até alguém revisar o rascunho e publicá-lo.
+name: Rascunho de release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    uses: ./.github/workflows/compilar.yml
+
+  rascunho:
+    needs: testes
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Conferir a versão
+        run: |
+          $versao = ([xml](Get-Content Telona.csproj)).SelectSingleNode('//ApplicationDisplayVersion').InnerText
+          if ($env:TAG -ne "v$versao") { throw "A tag $env:TAG nao corresponde a versao $versao do Telona.csproj." }
+      - run: dotnet workload install maui-windows
+      - name: Gerar o instalador
+        shell: powershell
+        run: .\scripts\gerar-instalador.ps1
+      - name: Criar o rascunho
+        run: |
+          $instalador = (Get-ChildItem instalador\saida\*-instalador.exe).FullName
+          gh release create $env:TAG $instalador --draft --verify-tag --generate-notes --title "Telona $($env:TAG.TrimStart('v'))"
+          if ($LASTEXITCODE) { throw 'Falha ao criar o rascunho.' }

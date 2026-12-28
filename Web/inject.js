@@ -16,22 +16,29 @@
       toast(tr(ev === 'gamepadconnected' ? 'controllerConnected' : 'controllerDisconnected'));
     }, true);
 
-  const DEADZONE = 0.5, REPEAT_DELAY = 420, REPEAT_EVERY = 110;
+  const TRIGGER = 0.5, REPEAT_DELAY = 420, REPEAT_EVERY = 110;
   const key = (k) => ({ key: k });
-  // Índices do "standard gamepad" (nomes do Xbox).
-  const BUTTONS = {
+  // O que os botões podem fazer; os nomes vêm de ButtonAction, em ControllerMap.cs.
+  const ACTIONS_BY_NAME = {
+    none: {},
+    playPause: key('MediaPlayPause'), rewind: key('MediaRewind'), forward: key('MediaFastForward'),
+    previousVideo: { ...key('MediaTrackPrevious'), once: true }, nextVideo: { ...key('MediaTrackNext'), once: true },
+    volumeDown: { action: 'volumeDown', repeat: true }, volumeUp: { action: 'volumeUp', repeat: true },
+    mute: { action: 'mute' }, share: { action: 'share' }, fullscreen: { action: 'fullscreen' }, settings: { action: 'settings' },
+  };
+  // Índices do "standard gamepad" (nomes do Xbox). Os outros, de 2 a 8, são escolhidos nas configurações.
+  const FIXED = {
     0: key('Enter'),             // A / X
     1: key('Escape'),            // B / Círculo
-    2: key('MediaPlayPause'),    // X / Quadrado
-    3: { action: 'share' },      // Y / Triângulo
-    4: key('MediaRewind'),       // LB / L1
-    5: key('MediaFastForward'),  // RB / R1
-    6: { action: 'volumeDown', repeat: true }, // LT / L2
-    7: { action: 'volumeUp', repeat: true },   // RT / R2
-    8: { action: 'fullscreen' }, // View / Share
     9: { action: 'help' },       // Menu / Options
     12: key('ArrowUp'), 13: key('ArrowDown'), 14: key('ArrowLeft'), 15: key('ArrowRight'),
   };
+  let BUTTONS = {};
+  const applyButtons = () => {
+    BUTTONS = { ...FIXED };
+    for (const i in config.buttons) BUTTONS[i] = ACTIONS_BY_NAME[config.buttons[i]] || {};
+  };
+  applyButtons();
 
   const held = new Map(); // botão -> instante da próxima repetição
   const sent = new Set();  // botões cuja tecla a página recebeu e ainda não soltou
@@ -41,10 +48,10 @@
     if (!document.hasFocus()) return now;
     for (const pad of readPads()) {
       if (!pad?.connected) continue;
-      for (const i in BUTTONS) if (pad.buttons[i]?.pressed || pad.buttons[i]?.value > DEADZONE) now.add(+i);
+      for (const i in BUTTONS) if (pad.buttons[i]?.pressed || pad.buttons[i]?.value > TRIGGER) now.add(+i);
       const [x = 0, y = 0] = pad.axes;
       // Só o eixo dominante conta, para diagonais não dispararem duas direções.
-      if (Math.max(Math.abs(x), Math.abs(y)) > DEADZONE)
+      if (Math.max(Math.abs(x), Math.abs(y)) > config.deadzone)
         now.add(Math.abs(x) > Math.abs(y) ? (x < 0 ? 14 : 15) : (y < 0 ? 12 : 13));
     }
     return now;
@@ -54,18 +61,18 @@
     const b = BUTTONS[i];
     if (phase !== 'up' && (overlayOpen || panel)) {
       if (i === 8) { if (phase === 'down') send('fullscreen'); }
-      else if (overlayOpen) { if (OVERLAY_BUTTONS[i] && (phase === 'down' || i >= 12)) overlayKey(OVERLAY_BUTTONS[i]); }
-      else if (phase === 'down' && (i === 1 || i === 3 || i === 9)) closePanel();
+      else if (overlayOpen) { if (phase === 'down' || i >= 12) overlayKey(OVERLAY_BUTTONS[i] || 'Other'); }
+      else if (phase === 'down' && (i === 1 || i === 9 || b.action === 'share')) closePanel();
       return;
     }
     if (b.key) {
-      if (phase === 'up' ? !sent.delete(i) : phase === 'repeat' && !sent.has(i)) return;
+      if (phase === 'up' ? !sent.delete(i) : phase === 'repeat' && (b.once || !sent.has(i))) return;
       if (phase !== 'up') sent.add(i);
       send('key', { key: b.key, phase });
     }
     else if (phase === 'up' || (phase === 'repeat' && !b.repeat)) return;
     else if (b.action === 'share') share();
-    else send(b.action);
+    else if (b.action) send(b.action);
   }
 
   setInterval(() => {
@@ -81,8 +88,8 @@
   // Ajuda, configurações e falta de conexão são do app, por cima da página. O foco continua aqui,
   // e as teclas são repassadas; os botões do controle vão como a tecla equivalente.
   let overlayOpen = false;
-  const OVERLAY_BUTTONS = { 0: 'Enter', 1: 'Escape', 2: 'F4', 5: 'F7', 9: 'F1', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' };
-  const overlayKey = (k) => { if (/^(Arrow(Up|Down|Left|Right)|Enter|Escape|F[1247])$/.test(k)) send('overlayKey', { key: k }); };
+  const OVERLAY_BUTTONS = { 0: 'Enter', 1: 'Escape', 2: 'F4', 4: 'PageUp', 5: 'F7', 9: 'F1', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' };
+  const overlayKey = (k) => send('overlayKey', { key: k });
 
   // --- Painel de compartilhar e avisos -------------------------------------
   // Só createElement/textContent: a página exige Trusted Types para innerHTML.
@@ -92,6 +99,15 @@
     n.append(...children);
     return n;
   };
+  // Os botões do controle, escritos como [B] nos textos, viram ícones.
+  const withIcons = (text) => text.split(/\[(\w+)\]/).map((part, i) => {
+    if (i % 2 === 0) return part;
+    if (!config.icons[part]) return `[${part}]`;
+    const icon = el('img', 'height:1.3em;vertical-align:-.3em');
+    icon.alt = part;
+    icon.src = config.icons[part];
+    return icon;
+  });
   const FONT = 'font-family:"Segoe UI",sans-serif;color:var(--telona-text);';
   let panel = null, toastEl = null;
 
@@ -99,7 +115,7 @@
     if (!document.body) return;
     toastEl?.remove();
     const t = toastEl = el('div', FONT + 'position:fixed;z-index:2147483647;' + (panel ? 'top:1.5vh' : 'bottom:5vh') + ';left:50%;transform:translateX(-50%);' +
-      'background:var(--telona-toast);padding:1.6vh 3vh;border-radius:1.2vh;font-size:2.4vh', text);
+      'background:var(--telona-toast);padding:1.6vh 3vh;border-radius:1.2vh;font-size:2.4vh', ...withIcons(text));
     document.body.append(t);
     setTimeout(() => t.remove(), 3500);
   }
@@ -128,7 +144,8 @@
     if (data?.type === 'media') { mediaCommand(data); return; }
     if (data?.type === 'open') { openLink(data.query); return; }
     if (data?.type === 'overlayOpen') { overlayOpen = data.open; if (overlayOpen) closePanel(); return; }
-    if (data?.type === 'appearance') { Object.assign(config, { texts: data.texts, light: data.light }); applyAppearance(); return; }
+    if (data?.type === 'config') { Object.assign(config, data.config); applyButtons(); applyAppearance(); return; }
+    if (data?.type === 'stopAtEnd') { stopAtEnd = data.on; return; }
     if (data?.type === 'toast') { toast(data.text); return; }
     if (data?.type !== 'share' || !document.body) return;
     closePanel();
@@ -201,6 +218,19 @@
     sentMedia = id; sentAt = Date.now();
     send('media', { state: s });
   }, 1000);
+
+  // Timer para dormir no fim do vídeo: pausa um instante antes, senão o YouTube emendaria o próximo.
+  let stopAtEnd = false;
+  setInterval(() => {
+    if (!stopAtEnd) return;
+    const p = player(), v = document.querySelector('video');
+    if (!v?.src || v.paused || p?.classList.contains('ad-showing') || p?.getVideoData?.()?.isLive) return;
+    const duration = p?.getDuration?.() || 0;
+    if (!duration || duration - p.getCurrentTime() > 0.6) return;
+    stopAtEnd = false;
+    p.pauseVideo();
+    send('videoEnded');
+  }, 100);
 
   // Com o Telona em foco, uma tecla de mídia do teclado pode chegar pela página e também pelo cartão:
   // vale a primeira, senão o vídeo pausaria e voltaria a tocar.
@@ -307,7 +337,7 @@
   }
 
   const actButton = (act, label) => {
-    const b = el('div', FONT + 'background:var(--telona-button);padding:1.1vh 2.2vh;border-radius:5vh;font-size:2vh;user-select:none', label);
+    const b = el('div', FONT + 'background:var(--telona-button);padding:1.1vh 2.2vh;border-radius:5vh;font-size:2vh;user-select:none', ...withIcons(label));
     b.dataset.telonaAct = act;
     return b;
   };

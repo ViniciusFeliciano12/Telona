@@ -1,0 +1,32 @@
+name: Compilar e testar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet test testes/Telona.Testes.csproj
+      - name: Conferir a sintaxe do inject.js
+        run: node --check Web/inject.js
+
+  compilar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet workload install maui-windows
+      - run: dotnet build Telona.csproj -c Release -warnaserror

@@ -1,14 +1,19 @@
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Maui.Handlers;
 using Microsoft.UI.Xaml;
 using Microsoft.Web.WebView2.Core;
+using Grid = Microsoft.UI.Xaml.Controls.Grid;
 using WebView2 = Microsoft.UI.Xaml.Controls.WebView2;
 
 namespace Telona;
 
-/// <summary>Implementa o <see cref="TvView"/> com o WebView2 nativo do Windows.</summary>
-public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommands)
+/// <summary>
+/// Implementa o <see cref="TvView"/> com o WebView2 nativo do Windows. Ele fica dentro de um Grid porque,
+/// se o navegador cair, o controle não serve mais e precisa ser trocado por outro.
+/// </summary>
+public class TvViewHandler() : ViewHandler<TvView, Grid>(TvMapper, TvCommands)
 {
     public static readonly IPropertyMapper<TvView, TvViewHandler> TvMapper = new PropertyMapper<TvView, TvViewHandler>(ViewMapper)
     {
@@ -23,6 +28,7 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommand
         [nameof(ITvPlayer.ShowToast)] = (handler, _, text) => handler._messages?.SendToast((string)text!),
         [nameof(ITvPlayer.ApplySettings)] = (handler, _, _) => handler.ApplySettings(),
         [nameof(ITvPlayer.SetOverlayOpen)] = (handler, _, open) => handler.SetOverlayOpen((bool)open!),
+        [nameof(ITvPlayer.SetStopAtEnd)] = (handler, _, on) => handler.SetStopAtEnd((bool)on!),
         [nameof(ITvPlayer.FocusTv)] = (handler, _, _) => handler.FocusTv(),
     };
 
@@ -48,9 +54,19 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommand
 
     private string? _language; // o do YouTube na página aberta
 
-    private CoreWebView2? Core => PlatformView?.CoreWebView2;
+    private bool _stopAtEnd;
 
-    protected override WebView2 CreatePlatformView() => new() { DefaultBackgroundColor = Microsoft.UI.Colors.Black };
+    private WebView2? _web;
+    private CoreWebView2? _core; // null enquanto não houver navegador
+    private MediaCard? _media;
+
+    private string _page = ""; // parte do endereço depois do #, que diz qual tela ou vídeo está aberto
+    private readonly CrashGuard _crashes = new(TimeProvider.System);
+    private bool _recovering;
+    private bool _checkingStuck;
+    private bool _recovered; // avisar quando a página voltar
+
+    protected override Grid CreatePlatformView() => new() { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Black) };
 
     private DialServer Dial => MauiContext!.Services.GetRequiredService<DialServer>();
 
@@ -58,25 +74,40 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommand
     {
         if (_started) return;
         _started = true;
-        try { await StartAsync(PlatformView); }
-        catch (Exception ex)
-        {
-            if (VirtualView?.Window?.Page is { } page)
-                await page.DisplayAlertAsync("Telona", Texts.Error_WebView2 + "\n\n" + ex.Message, Texts.Common_Close);
-            VirtualView?.ExitCommand?.Execute(null);
-        }
+        try { await OpenBrowserAsync(); GoToTv(_pendingQuery); FocusTv(); }
+        catch (Exception ex) { await FailAsync(ex); }
     }
 
-    protected override void DisconnectHandler(WebView2 platformView)
+    private async Task FailAsync(Exception ex)
     {
-        _messages = null;
+        Log.Error("WebView2 não iniciado", ex);
+        if (VirtualView?.Window?.Page is { } page)
+            await page.DisplayAlertAsync("Telona", Texts.Error_WebView2 + "\n\n" + ex.Message, Texts.Common_Close);
+        VirtualView?.ExitCommand?.Execute(null);
+    }
+
+    protected override void DisconnectHandler(Grid platformView)
+    {
+        CloseBrowser();
         _audio.Dispose();
-        platformView.Close();
         base.DisconnectHandler(platformView);
     }
 
-    private async Task StartAsync(WebView2 web)
+    private void CloseBrowser()
     {
+        _messages = null;
+        _core = null;
+        try { _web?.Close(); }
+        catch (COMException) { } // o processo já não existe
+        _web = null;
+        _scriptId = null;
+        PlatformView?.Children.Clear();
+    }
+
+    private async Task OpenBrowserAsync()
+    {
+        var web = _web = new WebView2 { DefaultBackgroundColor = Microsoft.UI.Colors.Black };
+        PlatformView.Children.Add(web);
         var env = await CoreWebView2Environment.CreateWithOptionsAsync(null, Path.Combine(AppPaths.Data, "WebView2"),
             new CoreWebView2EnvironmentOptions
             {
@@ -97,7 +128,11 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommand
         s.AreDevToolsEnabled = false;
 #endif
 
-        void UpdateAudio() => _audio.SetProcesses(env.GetProcessInfos().Select(p => p.ProcessId));
+        void UpdateAudio()
+        {
+            try { _audio.SetProcesses(env.GetProcessInfos().Select(p => p.ProcessId)); }
+            catch (COMException) { } // o navegador caiu
+        }
         env.ProcessInfosChanged += (_, _) => UpdateAudio();
         UpdateAudio();
         core.IsDocumentPlayingAudioChanged += (_, _) => _audio.ApplyNow();
@@ -107,41 +142,41 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommand
         core.NavigationStarting += OnNavigationStarting;
         core.NavigationCompleted += OnNavigationCompleted;
         core.WebMessageReceived += OnWebMessage;
+        core.SourceChanged += (_, _) => _page = Uri.TryCreate(core.Source, UriKind.Absolute, out var u) ? u.Fragment : "";
+        core.ProcessFailed += (_, e) => { if (web == _web) OnProcessFailed(e); }; // um navegador já trocado não importa
         core.AddWebResourceRequestedFilter(DialServer.DialDataUrl + "*", CoreWebView2WebResourceContext.All);
         core.WebResourceRequested += OnDialData;
 
         await AddScriptAsync(core);
 
         var window = (Microsoft.UI.Xaml.Window)VirtualView.Window.Handler!.PlatformView!;
-        var media = new MediaCard(WinRT.Interop.WindowNative.GetWindowHandle(window),
-            (name, value) => web.DispatcherQueue.TryEnqueue(() => SendMedia(name, value)));
+        _media ??= new MediaCard(WinRT.Interop.WindowNative.GetWindowHandle(window),
+            (name, value) => PlatformView?.DispatcherQueue.TryEnqueue(() => SendMedia(name, value)));
 
-        _messages = new PageMessages(core, VirtualView, media);
-        _messages.LinkFailed += () => GoToTv(_link);
-        GoToTv(_pendingQuery);
-        FocusTv();
+        _core = core;
+        _messages = new PageMessages(core, VirtualView, _media);
+        _messages.LinkFailed += () => { Log.Info("A página não abriu o link; tentando pelo endereço"); GoToTv(_link); };
+        Log.Info("WebView2 " + env.BrowserVersionString);
     }
-
-    private static bool IsLight => Microsoft.Maui.Controls.Application.Current?.RequestedTheme == AppTheme.Light;
 
     private async Task AddScriptAsync(CoreWebView2 core)
     {
         var old = _scriptId;
         _scriptId = await core.AddScriptToExecuteOnDocumentCreatedAsync(Resource("inject.js")
-            .Replace("\"__CONFIG__\"", JsonSerializer.Serialize(new { texts = PageTexts.Current, light = IsLight })));
+            .Replace("\"__CONFIG__\"", JsonSerializer.Serialize(PageConfig.Current)));
         if (old is not null) core.RemoveScriptToExecuteOnDocumentCreated(old);
     }
 
-    /// <summary>Muda o tema e o idioma do que é do Telona na página aberta e nas próximas.</summary>
+    /// <summary>Leva as escolhas das configurações à página aberta e às próximas.</summary>
     private async void ApplySettings()
     {
-        if (_messages is not { } messages || Core is not { } core) return;
+        if (_messages is not { } messages || _core is not { } core) return;
         try
         {
-            messages.SendAppearance(IsLight);
+            messages.SendConfig();
             await AddScriptAsync(core);
         }
-        catch (System.Runtime.InteropServices.COMException) { } // o app está fechando
+        catch (COMException) { } // o app está fechando
     }
 
     private void SetOverlayOpen(bool open)
@@ -156,32 +191,94 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommand
     /// </summary>
     private async void ReloadInNewLanguage()
     {
-        if (Core is not { } core) return;
+        if (_core is not { } core) return;
         try
         {
-            if (new Uri(core.Source).Fragment is var page && page.StartsWith("#/watch?", StringComparison.Ordinal))
-            {
-                var time = await core.ExecuteScriptAsync("Math.floor(document.querySelector('.html5-video-player')?.getCurrentTime?.() || 0)");
-                var parts = page["#/watch?".Length..].Split('&').Where(p => p.StartsWith("v=") || p.StartsWith("list="));
-                _link = string.Join('&', parts.Append("t=" + time));
-                _pageLoaded = false; // o link é para a página nova
-                _linkWaiting = true;
-            }
+            var time = await core.ExecuteScriptAsync("Math.floor(document.querySelector('.html5-video-player')?.getCurrentTime?.() || 0)");
+            KeepVideo(time);
             GoToTv();
         }
-        catch (System.Runtime.InteropServices.COMException) { } // o app está fechando
+        catch (COMException) { } // o app está fechando
     }
 
-    private void FocusTv() => PlatformView?.Focus(FocusState.Programmatic);
+    /// <summary>Se há um vídeo aberto, a próxima página o abre de onde ele estava.</summary>
+    private void KeepVideo(string time)
+    {
+        const string watch = "#/watch?";
+        if (!_page.StartsWith(watch, StringComparison.Ordinal)) return;
+        var parts = _page[watch.Length..].Split('&').Where(p => p.StartsWith("v=") || p.StartsWith("list="));
+        _link = string.Join('&', parts.Append("t=" + time));
+        _pageLoaded = false; // o link é para a página nova
+        _linkWaiting = true;
+    }
+
+    private void SetStopAtEnd(bool on)
+    {
+        _stopAtEnd = on;
+        _messages?.SendStopAtEnd(on);
+    }
+
+    // Os processos auxiliares (placa de vídeo, áudio, rede) o próprio navegador reabre.
+    private void OnProcessFailed(CoreWebView2ProcessFailedEventArgs e)
+    {
+        var kind = e.ProcessFailedKind;
+        Log.Error($"Processo do WebView2 falhou: {kind}, {e.Reason}, código {e.ExitCode}");
+        if (kind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive) { RecoverIfStuckAsync(); return; }
+        var newBrowser = kind == CoreWebView2ProcessFailedKind.BrowserProcessExited;
+        if (kind != CoreWebView2ProcessFailedKind.RenderProcessExited && !newBrowser) return;
+        // Fora do evento, porque o controle que o avisou pode ser fechado.
+        PlatformView?.DispatcherQueue.TryEnqueue(() => RecoverAsync(newBrowser));
+    }
+
+    /// <summary>Uma demora passageira não justifica reabrir: só se a página seguir sem responder por mais um tempo.</summary>
+    private async void RecoverIfStuckAsync()
+    {
+        if (_checkingStuck || _core is not { } core) return;
+        _checkingStuck = true;
+        try
+        {
+            var web = _web;
+            var answer = core.ExecuteScriptAsync("1").AsTask();
+            if (await Task.WhenAny(answer, Task.Delay(TimeSpan.FromSeconds(10))) == answer || web != _web) return;
+            Log.Error("A página não voltou a responder");
+            RecoverAsync(newBrowser: true); // uma página travada não aceitaria ir para outro endereço
+        }
+        catch (COMException) { } // o navegador caiu ou o app está fechando
+        finally { _checkingStuck = false; }
+    }
+
+    /// <summary>Reabre o YouTube no mesmo vídeo. Se ele cair várias vezes seguidas, para e oferece tentar de novo.</summary>
+    private async void RecoverAsync(bool newBrowser)
+    {
+        if (_recovering || _messages is null) return;
+        _recovering = true;
+        try
+        {
+            var retry = _crashes.CanRetry();
+            KeepVideo(((int)_messages.VideoTime).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (newBrowser)
+            {
+                CloseBrowser();
+                await OpenBrowserAsync();
+            }
+            if (retry) { _recovered = true; GoToTv(); }
+            else { Log.Error("Quedas seguidas; à espera de nova tentativa"); ShowFailure(); }
+            FocusTv();
+        }
+        catch (Exception ex) { await FailAsync(ex); }
+        finally { _recovering = false; }
+    }
+
+    private void FocusTv() => _web?.Focus(FocusState.Programmatic);
 
     private void GoToTv(string? query = null)
     {
-        if (_messages is null || Core is null) { _pendingQuery = query; return; }
+        if (_messages is null || _core is null) { _pendingQuery = query; return; }
         var url = $"{TvUrl}?additionalDataUrl={Uri.EscapeDataString(DialServer.DialDataUrl)}";
         _language = Lang.YouTubeCode;
         if (_language is not null) url += "&hl=" + _language;
         if (!string.IsNullOrEmpty(query)) url += "&" + query;
-        Core.Navigate(url);
+        _core.Navigate(url);
     }
 
     /// <summary>
@@ -230,13 +327,21 @@ public class TvViewHandler() : ViewHandler<TvView, WebView2>(TvMapper, TvCommand
                 SendLink();
             }
             _messages?.SendOverlayOpen(_overlayOpen); // a página nova não sabe
+            _messages?.SendStopAtEnd(_stopAtEnd);
+            if (_recovered && !_showingBlank) { _recovered = false; _messages?.SendToast(Texts.Page_Recovered); }
         }
         else if (!_showingBlank && e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
         {
-            _showingBlank = true;
-            sender.NavigateToString("<!doctype html><title>Telona</title><body style=\"background:#000\">");
-            VirtualView?.LoadFailedCommand?.Execute(null);
+            Log.Error("O YouTube não abriu: " + e.WebErrorStatus);
+            ShowFailure();
         }
+    }
+
+    private void ShowFailure()
+    {
+        _showingBlank = true;
+        _core?.NavigateToString("<!doctype html><title>Telona</title><body style=\"background:#000\">");
+        VirtualView?.LoadFailedCommand?.Execute(null);
     }
 
     private async void OnWebMessage(CoreWebView2 sender, CoreWebView2WebMessageReceivedEventArgs e)

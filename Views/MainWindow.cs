@@ -38,6 +38,7 @@ public class MainWindow : Window
             // Depois do MAUI, que os repinta ao trocar o tema.
             if (window.Content is Microsoft.UI.Xaml.FrameworkElement root)
                 root.ActualThemeChanged += (_, _) => window.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => LightenTitleButtons(window));
+            _window.GoToChosenMonitor();
             if (!Environment.GetCommandLineArgs().Contains("--janela")) _window.EnterFullscreen();
             await _model.StartAsync();
         });

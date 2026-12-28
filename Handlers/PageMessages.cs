@@ -11,6 +11,9 @@ internal sealed class PageMessages(CoreWebView2 core, TvView tv, MediaCard media
     /// <summary>A página não conseguiu abrir o link enviado por <see cref="SendLink"/>.</summary>
     public event Action? LinkFailed;
 
+    /// <summary>Em que ponto o vídeo aberto estava, em segundos, no último aviso da página: a cada mudança e a cada 5 s.</summary>
+    public double VideoTime { get; private set; }
+
     public async Task ReceiveAsync(string json)
     {
         try
@@ -27,7 +30,12 @@ internal sealed class PageMessages(CoreWebView2 core, TvView tv, MediaCard media
                 case "mute": Native.TapKey(Native.VolumeMute); break;
                 case "fullscreen": Execute(tv.FullscreenCommand); break;
                 case "share": await ShareAsync(Text(msg, "video"), Text(msg, "list")); break;
-                case "media": media.Update(msg.GetProperty("state")); break;
+                case "media":
+                    var state = msg.GetProperty("state");
+                    VideoTime = state.GetProperty("time").GetDouble();
+                    media.Update(state);
+                    break;
+                case "videoEnded": Execute(tv.VideoEndedCommand); break;
                 case "openFailed": LinkFailed?.Invoke(); break;
                 case "settings": Execute(tv.OpenSettingsCommand); break;
                 case "help": Execute(tv.OpenHelpCommand); break;
@@ -37,7 +45,8 @@ internal sealed class PageMessages(CoreWebView2 core, TvView tv, MediaCard media
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or COMException)
         {
-            // Mensagem malformada ou página trocando no meio do comando: ignorar.
+            // Mensagem malformada ou página trocando no meio do comando. Só o tipo do erro: o texto poderia citar o conteúdo.
+            Log.Info("Mensagem da página ignorada: " + ex.GetType().Name);
         }
     }
 
@@ -45,7 +54,9 @@ internal sealed class PageMessages(CoreWebView2 core, TvView tv, MediaCard media
 
     public void SendOverlayOpen(bool open) => Send(new { type = "overlayOpen", open });
 
-    public void SendAppearance(bool light) => Send(new { type = "appearance", texts = PageTexts.Current, light });
+    public void SendConfig() => Send(new { type = "config", config = PageConfig.Current });
+
+    public void SendStopAtEnd(bool on) => Send(new { type = "stopAtEnd", on });
 
     /// <summary>Botão do cartão de mídia do Windows; quem executa é a página.</summary>
     public void SendMedia(string name, double? value) => Send(new { type = "media", name, value });

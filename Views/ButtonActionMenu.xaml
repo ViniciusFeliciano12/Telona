@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--  O menu com tudo o que um botão do controle pode fazer.  -->
+<local:OptionGroup
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:local="clr-namespace:Telona"
+    x:Class="Telona.ButtonActionMenu"
+    IsMenu="True">
+    <local:SettingOption
+        Text="{local:Text Help_PlayPause}"
+        Value="{x:Static local:ButtonAction.PlayPause}" />
+    <local:SettingOption
+        Text="{local:Text Action_Rewind}"
+        Value="{x:Static local:ButtonAction.Rewind}" />
+    <local:SettingOption
+        Text="{local:Text Action_Forward}"
+        Value="{x:Static local:ButtonAction.Forward}" />
+    <local:SettingOption
+        Text="{local:Text Action_PreviousVideo}"
+        Value="{x:Static local:ButtonAction.PreviousVideo}" />
+    <local:SettingOption
+        Text="{local:Text Action_NextVideo}"
+        Value="{x:Static local:ButtonAction.NextVideo}" />
+    <local:SettingOption
+        Text="{local:Text Action_VolumeDown}"
+        Value="{x:Static local:ButtonAction.VolumeDown}" />
+    <local:SettingOption
+        Text="{local:Text Action_VolumeUp}"
+        Value="{x:Static local:ButtonAction.VolumeUp}" />
+    <local:SettingOption
+        Text="{local:Text Action_Mute}"
+        Value="{x:Static local:ButtonAction.Mute}" />
+    <local:SettingOption
+        Text="{local:Text Help_ShareVideo}"
+        Value="{x:Static local:ButtonAction.Share}" />
+    <local:SettingOption
+        Text="{local:Text Help_FullScreen}"
+        Value="{x:Static local:ButtonAction.Fullscreen}" />
+    <local:SettingOption
+        Text="{local:Text Common_Settings}"
+        Value="{x:Static local:ButtonAction.Settings}" />
+    <local:SettingOption
+        Text="{local:Text Action_None}"
+        Value="{x:Static local:ButtonAction.None}" />
+</local:OptionGroup>

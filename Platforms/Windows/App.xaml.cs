@@ -25,6 +25,7 @@ public partial class App : MauiWinUIApplication
     public App()
     {
         InitializeComponent();
+        UnhandledException += (_, e) => Log.Error("Erro sem tratamento na interface", e.Exception);
         ThreadPool.RegisterWaitForSingleObject(_showSignal!, (_, _) =>
             Microsoft.Maui.Controls.Application.Current?.Dispatcher.Dispatch(() => Services.GetRequiredService<MainViewModel>().OnOpenedAgain()),
             null, Timeout.Infinite, executeOnlyOnce: false);

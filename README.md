@@ -68,16 +68,24 @@ O login é feito como numa TV: pelo QR code ou código mostrado na tela.
 | Configurações | A / X dentro da ajuda | F2 | Botão no canto superior direito |
 | Sair | X dentro da ajuda | F4 dentro da ajuda | Botão no canto superior direito |
 
+Estas são as funções padrão do controle; várias podem ser trocadas nas [configurações](#configurações).
+
 Os botões do mouse aparecem no canto da tela quando ele se move. Na busca, letras e Backspace vão para o texto.
 
 ## Configurações
 
 Abra com F2, com A / X dentro da ajuda ou pelo botão do mouse. Use as setas para escolher, A ou Enter para mudar e B ou Esc para
-fechar. As mudanças valem na hora.
+fechar. LB e RB (ou PgUp e PgDn) trocam de aba. As mudanças valem na hora.
 
 ![Tela de configurações do Telona](docs/configuracoes.jpg)
 
 - **Versão** instalada, no alto da tela.
+- **Timer para dormir:** 30, 60 ou 90 minutos, ou no fim do vídeo. Ao terminar, pausa ou fecha o Telona; nos de minutos, um aviso
+  aparece um minuto antes. Vale até o app fechar.
+- **Monitor:** onde o Telona abre: o que o Windows escolher (padrão), o último usado ou um específico.
+- **Controle:** a função de X, Y, LB, RB, LT, RT e View, e a sensibilidade do analógico. Direcional, A, B e Start são fixos.
+- **Abrir com o Windows:** só no Telona instalado.
+- **Registro de erros:** abre a pasta com o registro, que fica só no seu PC. Ele não guarda buscas, títulos nem endereços de vídeos.
 - **Atualizações:** ligar ou desligar a busca ao abrir, ou buscar agora. Só o Telona instalado se atualiza.
 - **Links do YouTube:** abrir no Telona os links clicados no Windows, ou voltar ao navegador. Veja
   [como funciona](#por-qualquer-link-clicado-no-windows-experimental).
@@ -181,14 +189,15 @@ Essa cópia não se atualiza sozinha nem se oferece para abrir links. Para liber
 ### Publicar uma versão
 
 1. Aumente `ApplicationDisplayVersion` em `Telona.csproj`.
-2. Gere `instalador\saida\Telona-<versão>-instalador.exe`:
+2. Para testar antes, gere `instalador\saida\Telona-<versão>-instalador.exe`:
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\scripts\gerar-instalador.ps1
    ```
 
    Na primeira execução, o script baixa o compilador do Inno Setup para `obj`, sem instalá-lo.
-3. Crie no GitHub um release com a tag `v<versão>` (ex.: `v0.2.0`) e anexe o instalador, sem mudar o nome.
+3. Envie a tag `v<versão>` (ex.: `v0.6.0`). O GitHub gera o instalador e deixa um rascunho de release com ele; revise e publique.
+   Sem usar a tag assim, crie o release à mão e anexe o instalador, sem mudar o nome.
    Os apps instalados passam a oferecer essa versão. Rascunhos e pré-lançamentos são ignorados.
 
 ### Código
@@ -209,16 +218,19 @@ repassa as teclas ao `MainViewModel`, que as entrega à tela da frente.
 | Pasta | Conteúdo |
 |---|---|
 | Raiz | `App.xaml` (cores e estilos das telas), `MauiProgram` (montagem do app) e `MauiProgramExtensions` (registros na injeção de dependência) |
-| `Views` | `MainWindow` (janela), `MainPage`, `LauncherView` (abertura), `HelpView`, `SettingsView` e `OfflineView` (telas em XAML), `SettingRow`, `OptionGroup` e `SettingOption` (linhas e opções das configurações), `TextExtension` (textos do app no XAML), `OverlayView` (base das telas por cima da TV) e `TvView` (controle que mostra a TV) |
+| `Views` | `MainWindow` (janela), `MainPage`, `LauncherView` (abertura), `HelpView`, `SettingsView` e `OfflineView` (telas em XAML), `SettingRow`, `OptionGroup`, `SettingOption` e `ButtonActionMenu` (linhas e opções das configurações), `KeyText` (texto com os botões do controle em ícones), `TextExtension` (textos do app no XAML), `OverlayView` (base das telas por cima da TV) e `TvView` (controle que mostra a TV) |
 | `ViewModels` | `MainViewModel` (ordem de abertura e pedidos da TV), `LauncherViewModel` (estado da tela de abertura), `HelpViewModel` (ajuda), `SettingsViewModel` (configurações), `OfflineViewModel` (falta de conexão) e `OverlayViewModel` (base dos três últimos) |
 | `Handlers` | `TvViewHandler` (o `TvView` no Windows: WebView2 e navegação restrita ao YouTube), `PageMessages` (mensagens trocadas com a página) e `TvKeys` (envio de teclas) |
 | `Web` | `inject.js` (controle, mouse, atalhos, painel de compartilhar, avisos e estado do vídeo) |
-| `Resources/Strings` | Textos do app, um `.resx` por idioma: `Texts.resx` (inglês, usado também nos idiomas sem tradução), `Texts.pt.resx` e `Texts.es.resx`. A classe `Texts` é gerada na compilação; `PageTexts`, em `Handlers`, leva à página os que aparecem nela |
+| `Resources/Strings` | Textos do app, um `.resx` por idioma: `Texts.resx` (inglês, usado também nos idiomas sem tradução), `Texts.pt.resx` e `Texts.es.resx`. A classe `Texts` é gerada na compilação; `PageTexts`, em `Handlers`, leva à página os que aparecem nela. Um botão do controle entra no texto como `[A]` ou `[LB]` |
+| `Resources/Images/Controle` | Ícones dos botões do controle, um `btn_<nome>.svg` por botão |
 | `Celular` | `DialServer` (descoberta e pareamento, DIAL), `Firewall` (regras criadas a pedido) e `PhoneControl` (liga o servidor e atende os pedidos do celular) |
 | `Links` | `Links` (leitura dos links do YouTube), `Browser` (repasse dos demais ao navegador) e `ShareCode` (link e QR code para compartilhar) |
-| `Sistema` | `Updater` e `UpdateFlow` (atualização pelo GitHub e suas etapas), `ITvPlayer` / `TvPlayer` (pedidos do app à TV), `IAppWindow` / `AppWindow` (tela cheia, notificações nela e vinda para a frente), `AppSettings` (tema, idioma e notificações escolhidos), `Lang` (idioma dos textos), `MediaCard` / `AudioIdentity` (cartão de mídia e mixer do Windows), `AppPaths` (pasta de dados) e `Native` (funções do Windows) |
+| `Sistema` | `Updater`, `Release` e `UpdateFlow` (atualização pelo GitHub e suas etapas), `ITvPlayer` / `TvPlayer` (pedidos do app à TV), `IAppWindow` / `AppWindow` (tela cheia, notificações nela e vinda para a frente), `AppSettings` (escolhas do usuário), `ControllerMap` (botões do controle), `SleepTimer` (timer para dormir), `Monitors` (monitores ligados), `Startup` (abrir com o Windows), `CrashGuard` (limite de reaberturas quando o WebView2 cai), `Log` (registro de erros), `Lang` (idioma dos textos), `MediaCard` / `AudioIdentity` (cartão de mídia e mixer do Windows), `AppPaths` (pasta de dados) e `Native` (funções do Windows) |
 | `Platforms/Windows` | Entrada do app, links recebidos e instância única |
 | `instalador`, `scripts` | Script do Inno Setup, geração do instalador e liberação do firewall |
+| `testes` | Testes do que não depende da janela, e conferência dos textos nos três idiomas: `dotnet test testes` |
+| `.github/workflows` | A cada envio, testa e compila. Uma tag `v<versão>` gera o instalador e deixa um rascunho de release, para revisar e publicar |
 
 Os dados (login, cookies) ficam em `%LOCALAPPDATA%\Telona`.
 

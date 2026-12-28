@@ -48,9 +48,10 @@
                                             x:DataType="local:HelpItem">
                                             <Grid
                                                 ColumnDefinitions="122,166">
-                                                <Label
+                                                <local:KeyText
                                                     Text="{Binding Control}"
-                                                    Style="{StaticResource HelpKeyLabel}" />
+                                                    IconSize="17"
+                                                    LabelStyle="{StaticResource HelpKeyLabel}" />
                                                 <Label
                                                     Grid.Column="1"
                                                     Text="{Binding Action}"
@@ -81,9 +82,9 @@
                             <TapGestureRecognizer
                                 Command="{Binding AllowPhoneCommand}" />
                         </Border.GestureRecognizers>
-                        <Label
+                        <local:KeyText
                             Text="{Binding AllowPhoneText}"
-                            Style="{StaticResource ChipLabel}" />
+                            LabelStyle="{StaticResource ChipLabel}" />
                     </Border>
                     <Label
                         Text="{Binding PhoneCodeText}"
@@ -106,9 +107,9 @@
                             <TapGestureRecognizer
                                 Command="{Binding Command}" />
                         </Border.GestureRecognizers>
-                        <Label
+                        <local:KeyText
                             Text="{Binding Text}"
-                            Style="{StaticResource ChipLabel}" />
+                            LabelStyle="{StaticResource ChipLabel}" />
                     </Border>
                 </DataTemplate>
             </BindableLayout.ItemTemplate>

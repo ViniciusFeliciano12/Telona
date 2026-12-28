@@ -9,13 +9,48 @@ internal sealed class AppWindow : IAppWindow
         Application.Current?.Windows.FirstOrDefault()?.Handler?.PlatformView as Microsoft.UI.Xaml.Window;
 
     private (bool Fullscreen, bool Notify) _applied;
+    private string _monitor = AppSettings.Monitor;
+    private nint _usedMonitor;
 
     public AppWindow()
     {
+        AppSettings.Changed += () => { if (_monitor != AppSettings.Monitor) { _monitor = AppSettings.Monitor; GoToChosenMonitor(); } };
         // Depois de a tela se redesenhar com a escolha: com esta thread ocupada, a barra de tarefas chegaria a aparecer.
         AppSettings.Changed += async () => { await Task.Delay(100); ApplyNotifications(); };
         // Direto do Windows: o WinUI nem sempre avisa quando a janela ganha a frente depois de aberta.
         Native.OnForegroundChanged(ApplyNotifications);
+    }
+
+    public void GoToChosenMonitor()
+    {
+        if (Window is not { } window) return;
+        window.AppWindow.Changed -= RememberMonitor;
+        var wanted = AppSettings.Monitor == AppSettings.LastMonitor ? AppSettings.UsedMonitor : AppSettings.Monitor;
+        var handle = WinRT.Interop.WindowNative.GetWindowHandle(window);
+        if (Monitors.All().Find(m => m.Id == wanted) is { } monitor && monitor.Handle != Monitors.Of(handle)) MoveTo(window.AppWindow, monitor.Area);
+        RememberMonitor(window.AppWindow, null);
+        window.AppWindow.Changed += RememberMonitor;
+    }
+
+    // Em tela cheia a janela não aceita mudar de lugar: sai, muda e volta.
+    private void MoveTo(Microsoft.UI.Windowing.AppWindow window, Windows.Graphics.RectInt32 area)
+    {
+        var fullscreen = window.Presenter.Kind == AppWindowPresenterKind.FullScreen;
+        if (fullscreen) { window.SetPresenter(AppWindowPresenterKind.Overlapped); ApplyNotifications(); }
+        if (window.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized } p) p.Restore();
+        var size = window.Size;
+        window.Move(new(area.X + Math.Max(0, area.Width - size.Width) / 2, area.Y + Math.Max(0, area.Height - size.Height) / 2));
+        if (fullscreen) EnterFullscreen();
+    }
+
+    // A cada mudança, e não ao fechar: vale mesmo se o app for encerrado à força.
+    private void RememberMonitor(Microsoft.UI.Windowing.AppWindow window, AppWindowChangedEventArgs? e)
+    {
+        if (e is { DidPositionChange: false }) return;
+        var now = Monitors.Of(Microsoft.UI.Win32Interop.GetWindowFromWindowId(window.Id));
+        if (now == 0 || now == _usedMonitor) return;
+        _usedMonitor = now;
+        AppSettings.UsedMonitor = Monitors.All().Find(m => m.Handle == now)?.Id;
     }
 
     public void EnterFullscreen()

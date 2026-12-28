@@ -35,9 +35,9 @@
                     <TapGestureRecognizer
                         Command="{Binding RetryCommand}" />
                 </Border.GestureRecognizers>
-                <Label
+                <local:KeyText
                     Text="{Binding RetryText}"
-                    Style="{StaticResource ChipLabel}" />
+                    LabelStyle="{StaticResource ChipLabel}" />
             </Border>
         </VerticalStackLayout>
     </Border>

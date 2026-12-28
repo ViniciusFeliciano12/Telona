@@ -6,6 +6,8 @@ namespace Telona;
 /// <summary>Aviso de que o YouTube não abriu. Fica aberto até uma tentativa dar certo.</summary>
 public partial class OfflineViewModel(ITvPlayer player) : OverlayViewModel(player)
 {
+    private int _failures;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RetryText))]
     [NotifyCanExecuteChangedFor(nameof(RetryCommand))]
@@ -20,6 +22,14 @@ public partial class OfflineViewModel(ITvPlayer player) : OverlayViewModel(playe
     {
         IsRetrying = false;
         base.Open();
+        _ = RetryLaterAsync(++_failures);
+    }
+
+    // Ao abrir com o Windows, a rede pode demorar mais do que o app.
+    private async Task RetryLaterAsync(int failure)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(10));
+        if (IsOpen && failure == _failures && CanRetry) Retry();
     }
 
     public override void PressKey(string key)

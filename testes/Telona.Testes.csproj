@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Só o que não depende da janela nem do WebView2: os arquivos são compilados aqui direto do app, sem carregar o MAUI. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Telona</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Links\Links.cs;..\Sistema\AppPaths.cs;..\Sistema\Release.cs;..\Sistema\SleepTimer.cs;..\Sistema\CrashGuard.cs;..\Sistema\ControllerMap.cs" LinkBase="App" />
+    <AssemblyMetadata Include="Raiz" Value="$(MSBuildThisFileDirectory).." />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="9.8.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

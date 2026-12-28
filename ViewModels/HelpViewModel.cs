@@ -16,15 +16,15 @@ public partial class HelpViewModel(ITvPlayer player, SettingsViewModel settings,
     [
         new(Texts.Help_Controller,
         [
-            new(Texts.Help_Stick, Texts.Help_Navigate),
-            new("A", Texts.Help_Select),
-            new("B", Texts.Common_Back),
-            new("X", Texts.Help_PlayPause),
-            new("LB · RB", Texts.Help_RewindForward),
-            new("LT · RT", Texts.Help_Volume),
-            new("Y", Texts.Help_ShareVideo),
-            new("View", Texts.Help_FullScreen),
-            new("Start", Texts.Help_ThisHelp),
+            new("[Dpad] [Stick]", Texts.Help_Navigate),
+            new("[A]", Texts.Help_Select),
+            new("[B]", Texts.Common_Back),
+            new("[X]", Describe(Map.X)),
+            new("[LB] [RB]", Map is { LB: ButtonAction.Rewind, RB: ButtonAction.Forward } ? Texts.Help_RewindForward : Describe(Map.LB, Map.RB)),
+            new("[LT] [RT]", Map is { LT: ButtonAction.VolumeDown, RT: ButtonAction.VolumeUp } ? Texts.Help_Volume : Describe(Map.LT, Map.RT)),
+            new("[Y]", Describe(Map.Y)),
+            new("[View]", Describe(Map.View)),
+            new("[Start]", Texts.Help_ThisHelp),
         ]),
         new(Texts.Help_Keyboard,
         [
@@ -46,6 +46,10 @@ public partial class HelpViewModel(ITvPlayer player, SettingsViewModel settings,
             new(Texts.Help_ShiftWheel, Texts.Help_MoveAlongRow),
         ]),
     ];
+
+    private static ControllerMap Map => AppSettings.Controller;
+
+    private static string Describe(params ButtonAction[] actions) => string.Join(" · ", actions.Select(ButtonActionTexts.Of));
 
     public HelpAction[] Actions =>
     [

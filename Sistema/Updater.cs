@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Reflection;
 using System.Security.Cryptography;
-using System.Text.Json;
 using Microsoft.Win32;
 
 namespace Telona;
@@ -10,11 +9,9 @@ namespace Telona;
 /// <summary>Procura um release mais novo no GitHub, baixa o instalador, confere o SHA-256 e o executa.</summary>
 public sealed class Updater(string dataDir)
 {
-    public sealed record Release(Version Version, string Url, long Size, string Sha256);
-
     private static readonly TimeSpan CheckTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(20);
-    public static Version Current { get; } = Normalize(typeof(Updater).Assembly.GetName().Version!);
+    public static Version Current { get; } = Release.Normalize(typeof(Updater).Assembly.GetName().Version!);
 
     private static readonly HttpClient Http = CreateClient();
 
@@ -49,8 +46,6 @@ public sealed class Updater(string dataDir)
         }
     }
 
-    private static Version Normalize(Version v) => new(v.Major, v.Minor, Math.Max(v.Build, 0));
-
     private static HttpClient CreateClient()
     {
         var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
@@ -66,27 +61,9 @@ public sealed class Updater(string dataDir)
 
         var feed = typeof(Updater).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
             .First(a => a.Key == "UpdateFeed").Value;
-        using var doc = JsonDocument.Parse(await Http.GetStringAsync(feed, timeout.Token));
-
-        var tag = doc.RootElement.GetProperty("tag_name").GetString()!.TrimStart('v', 'V');
-        if (!Version.TryParse(tag, out var parsed)) return null;
-        var version = Normalize(parsed);
-        if (version <= Current)
-        {
-            DeleteDownloads();
-            return null;
-        }
-
-        foreach (var asset in doc.RootElement.GetProperty("assets").EnumerateArray())
-        {
-            if (!asset.GetProperty("name").GetString()!.EndsWith("-instalador.exe", StringComparison.OrdinalIgnoreCase)) continue;
-            // Sem o SHA-256 publicado pelo GitHub não há como conferir o arquivo.
-            if (!asset.TryGetProperty("digest", out var d) || d.GetString() is not { } digest ||
-                !digest.StartsWith("sha256:", StringComparison.Ordinal)) return null;
-            return new Release(version, asset.GetProperty("browser_download_url").GetString()!,
-                asset.GetProperty("size").GetInt64(), digest["sha256:".Length..]);
-        }
-        return null;
+        var release = Release.Newer(await Http.GetStringAsync(feed, timeout.Token), Current);
+        if (release is null) DeleteDownloads();
+        return release;
     }
 
     /// <summary>Apaga o instalador já usado, que de outro modo ficaria até a próxima busca.</summary>

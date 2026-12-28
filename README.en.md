@@ -60,11 +60,18 @@ Sign in as you would on a TV, with the QR code or the code on screen. To open in
 ## Settings
 
 Open them with F2, with A / X in help or with the mouse button. Use the arrows to choose, A or Enter to change and B or Esc to close.
+LB and RB (or PgUp and PgDn) switch tabs.
 Changes apply right away.
 
 ![Telona settings screen](docs/en/configuracoes.jpg)
 
 - **Version** installed, at the top.
+- **Sleep timer:** 30, 60 or 90 minutes, or the end of the video. When it ends, it pauses or closes Telona; with minutes, a notice
+  shows one minute before. It lasts until the app closes.
+- **Monitor:** where Telona opens: wherever Windows chooses (default), the last one used or a specific one.
+- **Controller:** what X, Y, LB, RB, LT, RT and View do, and the stick sensitivity. The D-pad, A, B and Start are fixed.
+- **Open with Windows:** only for the installed Telona.
+- **Error log:** opens the folder with the log, which stays on your PC only. It does not store searches, titles or video addresses.
 - **Updates:** turn the check at startup on or off, or check now. Only the installed Telona updates itself.
 - **YouTube links:** open links clicked in Windows in Telona, or go back to your browser. See
   [how it works](#opening-youtube-links-in-telona).
@@ -140,14 +147,15 @@ This copy does not update itself or offer to open links. To let the phone reach 
 ### Releasing a version
 
 1. Increase `ApplicationDisplayVersion` in `Telona.csproj`.
-2. Build `instalador\saida\Telona-<version>-instalador.exe`:
+2. To test it first, build `instalador\saida\Telona-<version>-instalador.exe`:
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\scripts\gerar-instalador.ps1
    ```
 
    On the first run, the script downloads the Inno Setup compiler to `obj`, without installing it.
-3. Create a GitHub release tagged `v<version>` (e.g. `v0.2.0`) and attach the installer without renaming it.
+3. Push the tag `v<version>` (e.g. `v0.6.0`). GitHub builds the installer and leaves a draft release with it; review and publish it.
+   To skip that, create the release by hand and attach the installer without renaming it.
    Installed copies will then offer that version. Drafts and pre-releases are ignored.
 
 ### Code
@@ -168,16 +176,19 @@ keys on to `MainViewModel`, which hands them to the view in front.
 | Folder | Contents |
 |---|---|
 | Root | `App.xaml` (view colors and styles), `MauiProgram` (app setup) and `MauiProgramExtensions` (dependency injection registrations) |
-| `Views` | `MainWindow` (window), `MainPage`, `LauncherView` (splash), `HelpView`, `SettingsView` and `OfflineView` (XAML views), `SettingRow`, `OptionGroup` and `SettingOption` (settings rows and options), `TextExtension` (the app's text in XAML), `OverlayView` (base for the views shown over the TV) and `TvView` (the control that shows the TV) |
+| `Views` | `MainWindow` (window), `MainPage`, `LauncherView` (splash), `HelpView`, `SettingsView` and `OfflineView` (XAML views), `SettingRow`, `OptionGroup`, `SettingOption` and `ButtonActionMenu` (settings rows and options), `KeyText` (text with controller buttons as icons), `TextExtension` (the app's text in XAML), `OverlayView` (base for the views shown over the TV) and `TvView` (the control that shows the TV) |
 | `ViewModels` | `MainViewModel` (startup order and requests from the TV), `LauncherViewModel` (splash screen state), `HelpViewModel` (help), `SettingsViewModel` (settings), `OfflineViewModel` (no connection) and `OverlayViewModel` (base for those last three) |
 | `Handlers` | `TvViewHandler` (`TvView` on Windows: WebView2 and navigation restricted to YouTube), `PageMessages` (messages exchanged with the page) and `TvKeys` (sending keys) |
 | `Web` | `inject.js` (gamepad, mouse, shortcuts, share panel, notices and video state) |
-| `Resources/Strings` | The app's text, one `.resx` per language: `Texts.resx` (English, also used for languages without a translation), `Texts.pt.resx` and `Texts.es.resx`. The `Texts` class is generated at build time; `PageTexts`, in `Handlers`, hands the page the text it shows |
+| `Resources/Strings` | The app's text, one `.resx` per language: `Texts.resx` (English, also used for languages without a translation), `Texts.pt.resx` and `Texts.es.resx`. The `Texts` class is generated at build time; `PageTexts`, in `Handlers`, hands the page the text it shows. Controller buttons are written in the text as `[A]` or `[LB]` |
+| `Resources/Images/Controle` | Controller button icons, one `btn_<name>.svg` per button |
 | `Celular` (phone) | `DialServer` (discovery and pairing, DIAL), `Firewall` (rules created on request) and `PhoneControl` (starts the server and handles requests from the phone) |
 | `Links` | `Links` (parsing YouTube links), `Browser` (passing other links to the browser) and `ShareCode` (link and QR code for sharing) |
-| `Sistema` (system) | `Updater` and `UpdateFlow` (updating from GitHub and its steps), `ITvPlayer` / `TvPlayer` (requests from the app to the TV), `IAppWindow` / `AppWindow` (full screen, notifications in it and bringing the window to the front), `AppSettings` (chosen theme, language and notifications), `Lang` (language of the text), `MediaCard` / `AudioIdentity` (Windows media card and volume mixer), `AppPaths` (data folder) and `Native` (Windows functions) |
+| `Sistema` (system) | `Updater`, `Release` and `UpdateFlow` (updating from GitHub and its steps), `ITvPlayer` / `TvPlayer` (requests from the app to the TV), `IAppWindow` / `AppWindow` (full screen, notifications in it and bringing the window to the front), `AppSettings` (the user's choices), `ControllerMap` (controller buttons), `SleepTimer` (sleep timer), `Monitors` (connected monitors), `Startup` (open with Windows), `CrashGuard` (limits reopening when WebView2 crashes), `Log` (error log), `Lang` (language of the text), `MediaCard` / `AudioIdentity` (Windows media card and volume mixer), `AppPaths` (data folder) and `Native` (Windows functions) |
 | `Platforms/Windows` | App entry point, incoming links and single instance |
 | `instalador` (installer), `scripts` | Inno Setup script, installer build and firewall rules |
+| `testes` (tests) | Tests for what does not depend on the window, and a check of the text in the three languages: `dotnet test testes` |
+| `.github/workflows` | Tests and builds on every push. A `v<version>` tag builds the installer and leaves a draft release to review and publish |
 
 Sign-in data and cookies are stored in `%LOCALAPPDATA%\Telona`.
 

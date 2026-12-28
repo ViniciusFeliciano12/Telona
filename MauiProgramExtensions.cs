@@ -19,6 +19,7 @@ internal static class MauiProgramExtensions
             .AddSingleton<IAppWindow, AppWindow>()
             .AddSingleton<TvPlayer>()
             .AddSingleton<ITvPlayer>(services => services.GetRequiredService<TvPlayer>())
+            .AddSingleton(_ => new SleepTimer(TimeProvider.System))
             .AddSingleton<PhoneControl>()
             .AddSingleton<UpdateFlow>();
         return builder;

@@ -6,7 +6,7 @@ namespace Telona;
 /// <summary>A ordem de abertura do app e o que fazer com cada pedido da TV.</summary>
 public partial class MainViewModel(
     LauncherViewModel launcher, OfflineViewModel offline, SettingsViewModel settings, HelpViewModel help,
-    TvPlayer player, UpdateFlow updates, PhoneControl phone, IAppWindow window) : ObservableObject
+    TvPlayer player, UpdateFlow updates, PhoneControl phone, SleepTimer timer, IAppWindow window) : ObservableObject
 {
     private readonly TaskCompletionSource _pageLoaded = new();
 
@@ -29,6 +29,7 @@ public partial class MainViewModel(
         Settings.UpdateCheckRequested += () => { if (CheckUpdateCommand.CanExecute(null)) CheckUpdateCommand.Execute(null); };
         foreach (var overlay in _overlays)
             overlay.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(OverlayViewModel.IsOpen)) Player.SetOverlayOpen(_overlays.Any(o => o.IsOpen)); };
+        WatchTimer();
         if (await updates.RunAtStartupAsync()) { window.Quit(); return; }
 
         Launcher.ShowBusy(Texts.Launcher_OpeningYouTube);
@@ -78,6 +79,24 @@ public partial class MainViewModel(
         else if (key == "F2" && !Settings.IsOpen) { Help.Close(); Settings.Open(); }
         else _overlays.FirstOrDefault(o => o.IsOpen)?.PressKey(key);
     }
+
+    private void WatchTimer()
+    {
+        timer.Changed += () => { Player.SetStopAtEnd(timer.Choice == SleepChoice.EndOfVideo); Settings.RefreshIfOpen(); };
+        timer.EndingSoon += () => Player.ShowToast(AppSettings.WhenTimerEnds == SleepAction.Close ? Texts.Page_SleepSoonClose : Texts.Page_SleepSoonPause);
+        timer.Ended += OnTimerEnded;
+        Application.Current!.Dispatcher.StartTimer(TimeSpan.FromSeconds(1), () => { timer.Tick(); return true; });
+    }
+
+    private void OnTimerEnded()
+    {
+        Log.Info("Timer terminou: " + AppSettings.WhenTimerEnds);
+        Player.Pause();
+        if (AppSettings.WhenTimerEnds == SleepAction.Close) window.Quit();
+    }
+
+    [RelayCommand]
+    private void VideoEnded() => timer.VideoEnded();
 
     [RelayCommand]
     private void Exit() => window.Quit();

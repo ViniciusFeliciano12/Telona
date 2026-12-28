@@ -24,12 +24,24 @@
                 x:DataType="local:SettingRow"
                 VerticalOptions="Center"
                 Spacing="2">
-                <Label
+                <local:KeyText
                     Text="{Binding Title, Source={x:Reference Self}}"
-                    Style="{StaticResource SettingLabel}" />
+                    IconSize="26"
+                    LabelStyle="{StaticResource SettingLabel}" />
                 <Label
                     Text="{Binding Detail, Source={x:Reference Self}}"
-                    Style="{StaticResource HintLabel}" />
+                    Style="{StaticResource HintLabel}">
+                    <Label.Triggers>
+                        <DataTrigger
+                            TargetType="Label"
+                            Binding="{Binding Detail, Source={x:Reference Self}}"
+                            Value="">
+                            <Setter
+                                Property="IsVisible"
+                                Value="False" />
+                        </DataTrigger>
+                    </Label.Triggers>
+                </Label>
             </VerticalStackLayout>
             <ContentView
                 x:Name="Host"

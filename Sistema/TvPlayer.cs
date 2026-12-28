@@ -12,5 +12,6 @@ public sealed class TvPlayer : ITvPlayer
     public void ShowToast(string text) => CommandRequested?.Invoke(nameof(ShowToast), text);
     public void ApplySettings() => CommandRequested?.Invoke(nameof(ApplySettings), null);
     public void SetOverlayOpen(bool open) => CommandRequested?.Invoke(nameof(SetOverlayOpen), open);
+    public void SetStopAtEnd(bool on) => CommandRequested?.Invoke(nameof(SetStopAtEnd), on);
     public void FocusTv() => CommandRequested?.Invoke(nameof(FocusTv), null);
 }

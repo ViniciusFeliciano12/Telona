@@ -16,6 +16,7 @@ public class TvView : View
 
     public static readonly BindableProperty OpenSettingsCommandProperty = CommandProperty(nameof(OpenSettingsCommand));
     public static readonly BindableProperty OverlayKeyCommandProperty = CommandProperty(nameof(OverlayKeyCommand));
+    public static readonly BindableProperty VideoEndedCommandProperty = CommandProperty(nameof(VideoEndedCommand));
 
     private static BindableProperty CommandProperty(string name) => BindableProperty.Create(name, typeof(ICommand), typeof(TvView));
 
@@ -39,6 +40,9 @@ public class TvView : View
 
     /// <summary>Tecla apertada com uma tela do app por cima; o argumento é o nome dela.</summary>
     public ICommand? OverlayKeyCommand { get => (ICommand?)GetValue(OverlayKeyCommandProperty); set => SetValue(OverlayKeyCommandProperty, value); }
+
+    /// <summary>A página pausou no fim do vídeo, como pedido por <see cref="ITvPlayer.SetStopAtEnd"/>.</summary>
+    public ICommand? VideoEndedCommand { get => (ICommand?)GetValue(VideoEndedCommandProperty); set => SetValue(VideoEndedCommandProperty, value); }
 
     private void OnPlayerChanged(TvPlayer? old, TvPlayer? now)
     {

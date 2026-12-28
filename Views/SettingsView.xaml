@@ -39,141 +39,343 @@
                         VerticalOptions="Center" />
                 </Grid>
 
-                <VerticalStackLayout
-                    x:Name="RowList">
-                    <local:SettingRow
-                        Title="{local:Text Settings_AutoUpdates}"
-                        Detail="{local:Text Settings_AutoUpdatesDetail}">
-                        <local:SettingRow.Triggers>
-                            <DataTrigger
-                                TargetType="local:SettingRow"
-                                Binding="{Binding IsInstalled}"
-                                Value="False">
-                                <Setter
-                                    Property="Detail"
-                                    Value="{local:Text Settings_AutoUpdatesDev}" />
-                            </DataTrigger>
-                        </local:SettingRow.Triggers>
-                        <local:OptionGroup
-                            Orientation="Horizontal"
-                            Spacing="8"
-                            Value="{Binding AutoUpdates}">
-                            <local:SettingOption
-                                Text="{local:Text Settings_On}"
-                                Value="{x:Static local:OnOff.On}" />
-                            <local:SettingOption
-                                Text="{local:Text Settings_Off}"
-                                Value="{x:Static local:OnOff.Off}" />
-                        </local:OptionGroup>
-                    </local:SettingRow>
+                <!--  Abas: LB e RB no controle, PgUp e PgDn no teclado, ou clique.  -->
+                <local:OptionGroup
+                    x:Name="Tabs"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    Margin="20,0,20,12"
+                    Value="Display">
+                    <local:SettingOption
+                        Text="{local:Text Settings_Display}"
+                        Value="Display" />
+                    <local:SettingOption
+                        Text="{local:Text Settings_Controller}"
+                        Value="Controller" />
+                    <local:SettingOption
+                        Text="{local:Text Settings_System}"
+                        Value="System" />
+                </local:OptionGroup>
 
-                    <local:SettingRow
-                        Title="{local:Text Settings_UpdateNow}"
-                        Detail="{local:Text Settings_UpdateNowDetail}">
-                        <local:SettingRow.Triggers>
-                            <DataTrigger
-                                TargetType="local:SettingRow"
-                                Binding="{Binding IsInstalled}"
-                                Value="False">
-                                <Setter
-                                    Property="Detail"
-                                    Value="{local:Text Settings_OnlyInstalled}" />
-                            </DataTrigger>
-                        </local:SettingRow.Triggers>
-                        <local:OptionGroup>
-                            <local:SettingOption
-                                Text="{local:Text Settings_CheckUpdates}"
-                                Command="{Binding CheckUpdateCommand}"
-                                IsEnabled="{Binding IsInstalled}" />
-                        </local:OptionGroup>
-                    </local:SettingRow>
+                <!--  Altura fixa, para a tela não pular ao trocar de aba.  -->
+                <ScrollView
+                    x:Name="Scroller"
+                    HeightRequest="460">
+                    <Grid>
+                        <VerticalStackLayout
+                            x:Name="DisplayRows">
+                            <local:SettingRow
+                                Title="{local:Text Settings_Sleep}"
+                                Detail="{Binding SleepDetail}">
+                                <local:OptionGroup
+                                    IsMenu="True"
+                                    Value="{Binding Sleep}">
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_SleepOff}"
+                                        Value="{x:Static local:SleepChoice.Off}" />
+                                    <local:SettingOption
+                                        Text="30 min"
+                                        Value="{x:Static local:SleepChoice.Minutes30}" />
+                                    <local:SettingOption
+                                        Text="60 min"
+                                        Value="{x:Static local:SleepChoice.Minutes60}" />
+                                    <local:SettingOption
+                                        Text="90 min"
+                                        Value="{x:Static local:SleepChoice.Minutes90}" />
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_SleepEndOfVideo}"
+                                        Value="{x:Static local:SleepChoice.EndOfVideo}" />
+                                </local:OptionGroup>
+                            </local:SettingRow>
 
-                    <local:SettingRow
-                        Title="{local:Text Settings_LinksOff}"
-                        Detail="{Binding LinksDetail}">
-                        <local:SettingRow.Triggers>
-                            <DataTrigger
-                                TargetType="local:SettingRow"
-                                Binding="{Binding OpensLinks}"
-                                Value="True">
-                                <Setter
-                                    Property="Title"
-                                    Value="{local:Text Settings_LinksOn}" />
-                            </DataTrigger>
-                        </local:SettingRow.Triggers>
-                        <local:OptionGroup>
-                            <local:SettingOption
-                                Text="{local:Text Settings_LinksTurnOn}"
-                                Command="{Binding ChangeLinksCommand}"
-                                IsEnabled="{Binding CanChangeLinks}">
-                                <local:SettingOption.Triggers>
+                            <local:SettingRow
+                                Title="{local:Text Settings_WhenTimerEnds}">
+                                <local:OptionGroup
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    Value="{Binding WhenTimerEnds}">
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_WhenTimerEndsPause}"
+                                        Value="{x:Static local:SleepAction.Pause}" />
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_WhenTimerEndsClose}"
+                                        Value="{x:Static local:SleepAction.Close}" />
+                                </local:OptionGroup>
+                            </local:SettingRow>
+
+                            <local:SettingRow
+                                Title="{local:Text Settings_Monitor}"
+                                Detail="{local:Text Settings_MonitorDetail}">
+                                <local:OptionGroup
+                                    IsMenu="True"
+                                    MoreOptions="{Binding MonitorOptions}"
+                                    Value="{Binding Monitor}">
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_MonitorWindows}"
+                                        Value="{x:Static local:AppSettings.WindowsMonitor}" />
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_MonitorLast}"
+                                        Value="{x:Static local:AppSettings.LastMonitor}" />
+                                </local:OptionGroup>
+                            </local:SettingRow>
+
+                            <local:SettingRow
+                                Title="{local:Text Settings_Notifications}"
+                                Detail="{local:Text Settings_NotificationsDetail}">
+                                <local:OptionGroup
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    Value="{Binding NotificationsInFullscreen}">
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_NotificationsAllowed}"
+                                        Value="{x:Static local:OnOff.On}" />
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_NotificationsMuted}"
+                                        Value="{x:Static local:OnOff.Off}" />
+                                </local:OptionGroup>
+                            </local:SettingRow>
+
+                            <local:SettingRow
+                                Title="{local:Text Settings_Theme}"
+                                Detail="{local:Text Settings_ThemeDetail}">
+                                <local:OptionGroup
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    Value="{Binding Theme}">
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_ThemeDark}"
+                                        Value="{x:Static local:ThemeChoice.Dark}" />
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_ThemeLight}"
+                                        Value="{x:Static local:ThemeChoice.Light}" />
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_SameAsWindows}"
+                                        Value="{x:Static local:ThemeChoice.System}" />
+                                </local:OptionGroup>
+                            </local:SettingRow>
+
+                            <local:SettingRow
+                                Title="{local:Text Settings_Language}"
+                                Detail="{local:Text Settings_LanguageDetail}">
+                                <local:OptionGroup
+                                    IsMenu="True"
+                                    Value="{Binding Language}">
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_SameAsWindows}"
+                                        Value="{x:Static local:LanguageChoice.System}" />
+                                    <!--  Cada idioma com o próprio nome, para ser reconhecido em qualquer outro.  -->
+                                    <local:SettingOption
+                                        Text="Português"
+                                        Value="{x:Static local:LanguageChoice.Portuguese}" />
+                                    <local:SettingOption
+                                        Text="English"
+                                        Value="{x:Static local:LanguageChoice.English}" />
+                                    <local:SettingOption
+                                        Text="Español"
+                                        Value="{x:Static local:LanguageChoice.Spanish}" />
+                                </local:OptionGroup>
+                            </local:SettingRow>
+                        </VerticalStackLayout>
+                        <VerticalStackLayout
+                            x:Name="ControllerRows">
+                            <local:SettingRow
+                                Title="{local:Text Settings_Stick}"
+                                Detail="{local:Text Settings_StickDetail}">
+                                <local:OptionGroup
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    Value="{Binding Stick}">
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_StickLow}"
+                                        Value="{x:Static local:StickSensitivity.Low}" />
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_StickNormal}"
+                                        Value="{x:Static local:StickSensitivity.Normal}" />
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_StickHigh}"
+                                        Value="{x:Static local:StickSensitivity.High}" />
+                                </local:OptionGroup>
+                            </local:SettingRow>
+
+                            <local:SettingRow
+                                Title="[X] [Square]">
+                                <local:ButtonActionMenu
+                                    Value="{Binding ButtonX}" />
+                            </local:SettingRow>
+
+                            <local:SettingRow
+                                Title="[Y] [Triangle]">
+                                <local:ButtonActionMenu
+                                    Value="{Binding ButtonY}" />
+                            </local:SettingRow>
+
+                            <local:SettingRow
+                                Title="[LB] [L1]">
+                                <local:ButtonActionMenu
+                                    Value="{Binding ButtonLB}" />
+                            </local:SettingRow>
+
+                            <local:SettingRow
+                                Title="[RB] [R1]">
+                                <local:ButtonActionMenu
+                                    Value="{Binding ButtonRB}" />
+                            </local:SettingRow>
+
+                            <local:SettingRow
+                                Title="[LT] [L2]">
+                                <local:ButtonActionMenu
+                                    Value="{Binding ButtonLT}" />
+                            </local:SettingRow>
+
+                            <local:SettingRow
+                                Title="[RT] [R2]">
+                                <local:ButtonActionMenu
+                                    Value="{Binding ButtonRT}" />
+                            </local:SettingRow>
+
+                            <local:SettingRow
+                                Title="[View] [Share]">
+                                <local:ButtonActionMenu
+                                    Value="{Binding ButtonView}" />
+                            </local:SettingRow>
+
+                            <local:SettingRow
+                                Title="{local:Text Settings_ControllerResetTitle}">
+                                <local:OptionGroup>
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_ControllerReset}"
+                                        Command="{Binding ResetControllerCommand}" />
+                                </local:OptionGroup>
+                            </local:SettingRow>
+                        </VerticalStackLayout>
+                        <VerticalStackLayout
+                            x:Name="SystemRows">
+                            <local:SettingRow
+                                Title="{local:Text Settings_StartWithWindows}"
+                                Detail="{local:Text Settings_StartWithWindowsDetail}">
+                                <local:SettingRow.Triggers>
                                     <DataTrigger
-                                        TargetType="local:SettingOption"
+                                        TargetType="local:SettingRow"
+                                        Binding="{Binding IsInstalled}"
+                                        Value="False">
+                                        <Setter
+                                            Property="Detail"
+                                            Value="{local:Text Settings_OnlyInstalled}" />
+                                    </DataTrigger>
+                                </local:SettingRow.Triggers>
+                                <local:OptionGroup
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    Value="{Binding OpensWithWindows}">
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_Yes}"
+                                        Value="{x:Static local:OnOff.On}"
+                                        IsEnabled="{Binding IsInstalled}" />
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_No}"
+                                        Value="{x:Static local:OnOff.Off}"
+                                        IsEnabled="{Binding IsInstalled}" />
+                                </local:OptionGroup>
+                            </local:SettingRow>
+
+                            <local:SettingRow
+                                Title="{local:Text Settings_AutoUpdates}"
+                                Detail="{local:Text Settings_AutoUpdatesDetail}">
+                                <local:SettingRow.Triggers>
+                                    <DataTrigger
+                                        TargetType="local:SettingRow"
+                                        Binding="{Binding IsInstalled}"
+                                        Value="False">
+                                        <Setter
+                                            Property="Detail"
+                                            Value="{local:Text Settings_AutoUpdatesDev}" />
+                                    </DataTrigger>
+                                </local:SettingRow.Triggers>
+                                <local:OptionGroup
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    Value="{Binding AutoUpdates}">
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_On}"
+                                        Value="{x:Static local:OnOff.On}" />
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_Off}"
+                                        Value="{x:Static local:OnOff.Off}" />
+                                </local:OptionGroup>
+                            </local:SettingRow>
+
+                            <local:SettingRow
+                                Title="{local:Text Settings_UpdateNow}"
+                                Detail="{local:Text Settings_UpdateNowDetail}">
+                                <local:SettingRow.Triggers>
+                                    <DataTrigger
+                                        TargetType="local:SettingRow"
+                                        Binding="{Binding IsInstalled}"
+                                        Value="False">
+                                        <Setter
+                                            Property="Detail"
+                                            Value="{local:Text Settings_OnlyInstalled}" />
+                                    </DataTrigger>
+                                </local:SettingRow.Triggers>
+                                <local:OptionGroup>
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_CheckUpdates}"
+                                        Command="{Binding CheckUpdateCommand}"
+                                        IsEnabled="{Binding IsInstalled}" />
+                                </local:OptionGroup>
+                            </local:SettingRow>
+
+                            <local:SettingRow
+                                Title="{local:Text Settings_LinksOff}"
+                                Detail="{Binding LinksDetail}">
+                                <local:SettingRow.Triggers>
+                                    <DataTrigger
+                                        TargetType="local:SettingRow"
                                         Binding="{Binding OpensLinks}"
                                         Value="True">
                                         <Setter
-                                            Property="Text"
-                                            Value="{local:Text Settings_LinksRestore}" />
+                                            Property="Title"
+                                            Value="{local:Text Settings_LinksOn}" />
                                     </DataTrigger>
-                                </local:SettingOption.Triggers>
-                            </local:SettingOption>
-                        </local:OptionGroup>
-                    </local:SettingRow>
+                                </local:SettingRow.Triggers>
+                                <local:OptionGroup>
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_LinksTurnOn}"
+                                        Command="{Binding ChangeLinksCommand}"
+                                        IsEnabled="{Binding CanChangeLinks}">
+                                        <local:SettingOption.Triggers>
+                                            <DataTrigger
+                                                TargetType="local:SettingOption"
+                                                Binding="{Binding OpensLinks}"
+                                                Value="True">
+                                                <Setter
+                                                    Property="Text"
+                                                    Value="{local:Text Settings_LinksRestore}" />
+                                            </DataTrigger>
+                                        </local:SettingOption.Triggers>
+                                    </local:SettingOption>
+                                </local:OptionGroup>
+                            </local:SettingRow>
 
-                    <local:SettingRow
-                        Title="{local:Text Settings_Notifications}"
-                        Detail="{local:Text Settings_NotificationsDetail}">
-                        <local:OptionGroup
-                            Orientation="Horizontal"
-                            Spacing="8"
-                            Value="{Binding NotificationsInFullscreen}">
-                            <local:SettingOption
-                                Text="{local:Text Settings_NotificationsAllowed}"
-                                Value="{x:Static local:OnOff.On}" />
-                            <local:SettingOption
-                                Text="{local:Text Settings_NotificationsMuted}"
-                                Value="{x:Static local:OnOff.Off}" />
-                        </local:OptionGroup>
-                    </local:SettingRow>
-
-                    <local:SettingRow
-                        Title="{local:Text Settings_Theme}"
-                        Detail="{local:Text Settings_ThemeDetail}">
-                        <local:OptionGroup
-                            Orientation="Horizontal"
-                            Spacing="8"
-                            Value="{Binding Theme}">
-                            <local:SettingOption
-                                Text="{local:Text Settings_ThemeDark}"
-                                Value="{x:Static local:ThemeChoice.Dark}" />
-                            <local:SettingOption
-                                Text="{local:Text Settings_ThemeLight}"
-                                Value="{x:Static local:ThemeChoice.Light}" />
-                            <local:SettingOption
-                                Text="{local:Text Settings_SameAsWindows}"
-                                Value="{x:Static local:ThemeChoice.System}" />
-                        </local:OptionGroup>
-                    </local:SettingRow>
-
-                    <local:SettingRow
-                        x:Name="LanguageRow"
-                        Title="{local:Text Settings_Language}"
-                        Detail="{local:Text Settings_LanguageDetail}">
-                        <local:OptionGroup>
-                            <local:SettingOption
-                                x:Name="LanguageButton"
-                                x:DataType="local:OptionGroup"
-                                Text="{Binding CheckedText, Source={x:Reference LanguageOptions}, StringFormat='{0}  ▾'}" />
-                        </local:OptionGroup>
-                    </local:SettingRow>
-                </VerticalStackLayout>
+                            <local:SettingRow
+                                Title="{local:Text Settings_Logs}"
+                                Detail="{local:Text Settings_LogsDetail}">
+                                <local:OptionGroup>
+                                    <local:SettingOption
+                                        Text="{local:Text Settings_LogsOpen}"
+                                        Command="{Binding OpenLogsCommand}" />
+                                </local:OptionGroup>
+                            </local:SettingRow>
+                        </VerticalStackLayout>
+                    </Grid>
+                </ScrollView>
 
                 <Grid
                     ColumnDefinitions="*,Auto"
                     Margin="20,14,20,0">
-                    <Label
+                    <local:KeyText
                         Text="{local:Text Settings_Hint}"
-                        Style="{StaticResource HintLabel}"
+                        LabelStyle="{StaticResource HintLabel}"
                         VerticalOptions="Center" />
                     <Border
                         Grid.Column="1"
@@ -182,17 +384,17 @@
                             <TapGestureRecognizer
                                 Command="{Binding CloseCommand}" />
                         </Border.GestureRecognizers>
-                        <Label
+                        <local:KeyText
                             Text="{local:Text Common_CloseKeys}"
-                            Style="{StaticResource ChipLabel}" />
+                            LabelStyle="{StaticResource ChipLabel}" />
                     </Border>
                 </Grid>
             </VerticalStackLayout>
         </Border>
 
-        <!--  Menu de idiomas, por cima do cartão. A posição, junto do botão, é calculada ao abrir.  -->
+        <!--  Menu das linhas com muitas opções, por cima do cartão. O conteúdo e a posição, junto do botão, são definidos ao abrir.  -->
         <Grid
-            x:Name="LanguageMenu"
+            x:Name="MenuLayer"
             BackgroundColor="Transparent"
             IsVisible="False">
             <Grid.GestureRecognizers>
@@ -200,26 +402,11 @@
                     Tapped="OnOutsideMenuTapped" />
             </Grid.GestureRecognizers>
             <Border
-                x:Name="LanguageMenuCard"
+                x:Name="MenuCard"
                 Style="{StaticResource MenuCard}">
                 <local:OptionGroup
-                    x:Name="LanguageOptions"
-                    Spacing="6"
-                    Value="{Binding Language}">
-                    <local:SettingOption
-                        Text="{local:Text Settings_SameAsWindows}"
-                        Value="{x:Static local:LanguageChoice.System}" />
-                    <!--  Cada idioma com o próprio nome, para ser reconhecido em qualquer outro.  -->
-                    <local:SettingOption
-                        Text="Português"
-                        Value="{x:Static local:LanguageChoice.Portuguese}" />
-                    <local:SettingOption
-                        Text="English"
-                        Value="{x:Static local:LanguageChoice.English}" />
-                    <local:SettingOption
-                        Text="Español"
-                        Value="{x:Static local:LanguageChoice.Spanish}" />
-                </local:OptionGroup>
+                    x:Name="Menu"
+                    Spacing="4" />
             </Border>
         </Grid>
     </Grid>

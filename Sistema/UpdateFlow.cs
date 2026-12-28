@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace Telona;
 
 /// <summary>
@@ -22,7 +20,7 @@ public sealed class UpdateFlow(Updater updater, LauncherViewModel launcher, ITvP
         catch (Exception ex)
         {
             // Sem internet, GitHub fora do ar...: abrir a versão atual.
-            Debug.WriteLine(ex);
+            Log.Error("Busca por atualização ao abrir", ex);
             return false;
         }
     }
@@ -49,13 +47,13 @@ public sealed class UpdateFlow(Updater updater, LauncherViewModel launcher, ITvP
         }
         catch (Exception ex)
         {
-            Debug.WriteLine(ex);
+            Log.Error("Atualização pedida nas configurações", ex);
             player.ShowToast(Texts.Update_Failed);
         }
         return false;
     }
 
-    private async Task<bool> InstallAsync(Updater.Release release)
+    private async Task<bool> InstallAsync(Release release)
     {
         try
         {
@@ -72,13 +70,13 @@ public sealed class UpdateFlow(Updater updater, LauncherViewModel launcher, ITvP
         catch (Exception ex)
         {
             // Download interrompido, "Agora não"...: seguir na versão atual.
-            Debug.WriteLine(ex);
+            Log.Error("Atualização interrompida", ex);
         }
         WinUI.App.SetBlocksInstaller(true);
         return false;
     }
 
-    private async Task<string> DownloadAsync(Updater.Release release)
+    private async Task<string> DownloadAsync(Release release)
     {
         var status = Lang.Format(Texts.Update_Downloading, release.Version);
         launcher.ShowDownload(status, 0, release.Size);
