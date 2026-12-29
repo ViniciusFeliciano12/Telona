@@ -29,10 +29,7 @@ espanhol ou, nos demais, inglês. No app, dá para trocar o idioma nas [configur
 2. Abra o arquivo. Se aparecer "O Windows protegeu o computador", clique em **Mais informações** > **Executar assim mesmo**:
    o aviso surge porque o instalador não tem assinatura digital.
 3. Siga as etapas. O Telona é instalado só para o seu usuário, sem permissão de administrador. Ela só é pedida se você
-   marcar a opção do celular, que cria uma regra no firewall, ou se for preciso remover uma versão antiga.
-
-Até a 0.2.1, o Telona era instalado para todos os usuários. Ao abrir o instalador novo, ele oferece remover a cópia antiga e
-mantém o login. Se você só atualizar pelo app, a instalação continua para todos e o Windows pede permissão a cada versão.
+   marcar a opção do celular, que cria uma regra no firewall.
 
 Requer Windows 10 (1809 ou mais novo) ou 11, 64 bits. O .NET já vem no instalador, que também baixa o WebView2 se faltar.
 
@@ -45,8 +42,6 @@ ou se algo falhar, ele abre a versão atual e tenta de novo na próxima vez.
 Para abrir sem essa busca, desative as atualizações automáticas nas [configurações](#configurações) (F2). O Telona
 passa a ir direto para a TV até você ativá-las de novo. "Buscar atualização", na mesma tela, procura e instala uma versão nova na
 hora, com a busca automática ligada ou não.
-
-A versão 0.1.0 ainda não se atualiza sozinha: baixe o instalador novo e instale por cima. O login é mantido.
 
 ## Usar
 

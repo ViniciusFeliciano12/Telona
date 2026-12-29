@@ -12,7 +12,7 @@ AppVerName={#App} {#Versao}
 VersionInfoVersion={#Versao}
 DefaultDirName={autopf}\{#App}
 DisableProgramGroupPage=yes
-; So para o usuario, sem administrador. /ALLUSERS atualiza quem instalou para todos, como era ate a 0.2.1.
+; So para o usuario, sem administrador. /ALLUSERS e como as copias para todos (ate a 0.2.1) pedem a atualizacao (MigrateToUser).
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=commandline
 ArchitecturesAllowed=x64compatible
@@ -61,9 +61,6 @@ es.LinksDescription=Abre los videos de YouTube en Telona y los demás enlaces en
 en.AllowingPhone=Allowing phone control...
 ptbr.AllowingPhone=Liberando o controle pelo celular...
 es.AllowingPhone=Permitiendo el control desde el celular...
-en.RemoveOld=An earlier version of Telona is installed for all users. Remove that copy?%nYour sign-in is kept. Windows will ask for administrator permission just this once.
-ptbr.RemoveOld=Há uma versão anterior do Telona instalada para todos os usuários. Remover essa cópia?%nO login é mantido. O Windows pedirá permissão de administrador só desta vez.
-es.RemoveOld=Hay una versión anterior de Telona instalada para todos los usuarios. ¿Quitar esa copia?%nSe conserva el inicio de sesión. Windows pedirá permiso de administrador solo esta vez.
 en.OldNotRemoved=The earlier version was not removed. You can uninstall it in Settings > Apps.
 ptbr.OldNotRemoved=A versão anterior não foi removida. Você pode desinstalá-la em Configurações > Aplicativos.
 es.OldNotRemoved=No se quitó la versión anterior. Puedes desinstalarla en Configuración > Aplicaciones.
@@ -130,7 +127,7 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#Regra} TCP"" dir=in action=allow program=""{app}\programa\Telona.exe"" protocol=TCP localport={#Porta} remoteip=LocalSubnet profile=any"; Flags: runhidden; Check: IsAdminInstallMode and not IsUpdate; Tasks: celular
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#Regra} UDP"" dir=in action=allow program=""{app}\programa\Telona.exe"" protocol=UDP localport=1900 remoteip=LocalSubnet profile=any"; Flags: runhidden; Check: IsAdminInstallMode and not IsUpdate; Tasks: celular
 ; Instalado so para o usuario, o proprio Telona pede a permissao; nas atualizacoes as regras ja existem.
-Filename: "{app}\programa\Telona.exe"; Parameters: "--liberar-celular"; StatusMsg: "{cm:AllowingPhone}"; Check: not IsAdminInstallMode and not IsUpdate; Tasks: celular
+Filename: "{app}\programa\Telona.exe"; Parameters: "--liberar-celular"; StatusMsg: "{cm:AllowingPhone}"; Check: not IsAdminInstallMode and not IsUpdate and not HasAllUsersCopy; Tasks: celular
 Filename: "{app}\programa\Telona.exe"; Description: "{cm:LaunchProgram,{#App}}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 ; Atualizacao iniciada pela 0.2.0 ou 0.2.1: reabre sozinho, sem privilegios de administrador.
 Filename: "{app}\programa\Telona.exe"; Parameters: "--atualizado"; Flags: nowait runasoriginaluser; Check: IsSelfUpdate
@@ -145,6 +142,7 @@ const
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{{#Id}}_is1';
   FirewallKey = 'SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules';
   UrlKey = 'Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\';
+  RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
 
 var
   LastPercent: Integer;
@@ -164,6 +162,21 @@ end;
 function IsUpdate: Boolean;
 begin
   Result := IsSelfUpdate or IsBackgroundUpdate;
+end;
+
+{ A pasta da copia para todos os usuarios, quando esta instalacao a substitui (MigrateToUser). }
+function MigratedDir: String;
+begin
+  Result := ExpandConstant('{param:MIGRAR}');
+end;
+
+function PhoneRules(Dir: String): String;
+var
+  Add: String;
+begin
+  Add := ExpandConstant('"{sys}\netsh.exe"') + ' advfirewall firewall add rule dir=in action=allow remoteip=LocalSubnet profile=any program="' +
+    Dir + '\programa\{#App}.exe" name="{#Regra} ';
+  Result := Add + 'TCP" protocol=TCP localport={#Porta} & ' + Add + 'UDP" protocol=UDP localport=1900';
 end;
 
 function FilesDir(Param: String): String;
@@ -228,6 +241,47 @@ begin
   end;
 end;
 
+{ Os atalhos que o usuario criou ou fixou na barra de tarefas apontam para a copia antiga, que vai ser apagada. }
+procedure RetargetShortcuts(const Folder, OldExe, NewExe: String);
+var
+  Item: TFindRec;
+  Shell, Link: Variant;
+begin
+  if not FindFirst(Folder + '\*.lnk', Item) then Exit;
+  try
+    Shell := CreateOleObject('WScript.Shell');
+    repeat
+      try
+        Link := Shell.CreateShortcut(Folder + '\' + Item.Name);
+        if CompareText(Link.TargetPath, OldExe) = 0 then
+        begin
+          Link.TargetPath := NewExe;
+          Link.WorkingDirectory := ExtractFileDir(NewExe);
+          Link.Save;
+        end;
+      except
+        Log(GetExceptionMessage);
+      end;
+    until not FindNext(Item);
+  finally
+    FindClose(Item);
+  end;
+end;
+
+procedure RetargetFrom(const OldDir: String);
+var
+  OldExe, NewExe, Command: String;
+begin
+  OldExe := OldDir + '\programa\{#App}.exe';
+  NewExe := ExpandConstant('{app}\programa\{#App}.exe');
+  RetargetShortcuts(ExpandConstant('{userdesktop}'), OldExe, NewExe);
+  RetargetShortcuts(ExpandConstant('{userprograms}'), OldExe, NewExe);
+  RetargetShortcuts(ExpandConstant('{userstartup}'), OldExe, NewExe);
+  RetargetShortcuts(ExpandConstant('{userappdata}\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'), OldExe, NewExe);
+  if RegQueryStringValue(HKCU, RunKey, '{#App}', Command) and (Pos(Lowercase(OldExe), Lowercase(Command)) > 0) then
+    RegWriteStringValue(HKCU, RunKey, '{#App}', '"' + NewExe + '"');
+end;
+
 { Avisa o Telona para fechar, troca as pastas e o reabre. Se a troca falhar, a versao atual continua no lugar. }
 procedure SwapAndReopen;
 var
@@ -256,37 +310,124 @@ begin
     Sleep(400);
   end;
   DelTree(New, True, True, True);
-  ExecAsOriginalUser(Current + '\Telona.exe', '--atualizado', ExpandConstant('{app}'), SW_SHOWNORMAL, ewNoWait, Code);
+  if MigratedDir <> '' then
+    RetargetFrom(MigratedDir) { quem reabre e o MigrateToUser, depois de apagar a copia antiga }
+  else
+    ExecAsOriginalUser(Current + '\Telona.exe', '--atualizado', ExpandConstant('{app}'), SW_SHOWNORMAL, ewNoWait, Code);
   DelTree(Old, True, True, True);
 end;
 
-{ Ate a 0.2.1 a instalacao era para todos os usuarios. Sem remove-la, ficariam duas copias. }
-procedure RemoveAllUsersCopy;
+function HasFirewallRule(const Exe: String): Boolean;
 var
-  Uninstaller: String;
+  Names: TArrayOfString;
+  I: Integer;
+  Rule: String;
+begin
+  Result := False;
+  if not RegGetValueNames(HKLM64, FirewallKey, Names) then Exit;
+  for I := 0 to GetArrayLength(Names) - 1 do
+    if RegQueryStringValue(HKLM64, FirewallKey, Names[I], Rule) and (Pos('|app=' + Lowercase(Exe) + '|', Lowercase(Rule)) > 0) then
+    begin
+      Result := True;
+      Exit;
+    end;
+end;
+
+{ Ate a 0.2.1 a instalacao era para todos os usuarios. }
+function FindAllUsersCopy(var Dir, Uninstaller: String): Boolean;
+begin
+  Result := RegQueryStringValue(HKLM64, UninstallKey, 'UninstallString', Uninstaller) and
+    RegQueryStringValue(HKLM64, UninstallKey, 'InstallLocation', Dir);
+  Uninstaller := RemoveQuotes(Uninstaller);
+  Dir := RemoveBackslashUnlessRoot(Dir);
+  if not FileExists(Uninstaller) then Result := False;
+end;
+
+procedure WaitRemoved(const Dir: String);
+var
+  I: Integer;
+begin
+  for I := 1 to 60 do
+  begin
+    if not FileExists(Dir + '\programa\{#App}.exe') and not FileExists(Dir + '\unins000.exe') then Exit;
+    Sleep(250);
+  end;
+end;
+
+{ Uma copia instalada para todos pediu a atualizacao, e a permissao de administrador ja foi dada. Aproveita-a para
+  passar o app para a pasta do usuario: instala la sem privilegios, libera o celular e apaga a copia antiga. Dali em
+  diante, atualizar nao pede permissao. False: nada mudou, e a atualizacao segue na pasta atual. }
+function MigrateToUser: Boolean;
+var
+  OldDir, Uninstaller, NewDir, Tasks: String;
   Code: Integer;
 begin
-  if IsAdminInstallMode or not RegQueryStringValue(HKLM64, UninstallKey, 'UninstallString', Uninstaller) then Exit;
-  if SuppressibleMsgBox(CustomMessage('RemoveOld'), mbConfirmation, MB_YESNO, IDNO) <> IDYES then Exit;
-  if not ShellExec('runas', RemoveQuotes(Uninstaller), '/SILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_SHOWNORMAL, ewWaitUntilTerminated, Code) then
-    MsgBox(CustomMessage('OldNotRemoved'), mbInformation, MB_OK);
+  Result := False;
+  if not IsUpdate or not IsAdminInstallMode or not FindAllUsersCopy(OldDir, Uninstaller) then Exit;
+  { O app baixa o instalador em AppData\Local\<app>\atualizacao. A pasta sai dai, e nao de localappdata, porque a
+    permissao pode ter sido dada com a conta de outra pessoa. }
+  NewDir := ExtractFileDir(ExtractFileDir(ExtractFileDir(ExpandConstant('{srcexe}')))) + '\Programs\{#App}';
+  if FileExists(ExpandConstant('{commondesktop}\{#App}.lnk')) then Tasks := 'desktopicon';
+  if RegValueExists(HKLM64, 'Software\RegisteredApplications', '{#App}') or RegValueExists(HKCU, 'Software\RegisteredApplications', '{#App}') then
+  begin
+    if Tasks <> '' then Tasks := Tasks + ',';
+    Tasks := Tasks + 'links';
+  end;
+  Code := -1;
+  { Pelo cmd: o Inno nega acesso ao proprio arquivo quando o instalador tenta abri-lo de novo. }
+  ExecAsOriginalUser(ExpandConstant('{cmd}'), ExpandConstant('/d /s /c ""{srcexe}" ') + '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /ATUALIZAR=2' +
+    ' /MIGRAR="' + OldDir + '" /DIR="' + NewDir + '" /TASKS="' + Tasks + '" /PROGRESSO="' + ExpandConstant('{param:PROGRESSO}') + '""',
+    '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Log('Instalacao em ' + NewDir + ': codigo ' + IntToStr(Code));
+  if (Code <> 0) or not FileExists(NewDir + '\programa\{#App}.exe') then Exit;
+  Result := True;
+  if HasFirewallRule(OldDir + '\programa\{#App}.exe') and not HasFirewallRule(NewDir + '\programa\{#App}.exe') then
+    Exec(ExpandConstant('{cmd}'), '/d /s /c "' + PhoneRules(NewDir) + '"', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  if Exec(Uninstaller, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, Code) then WaitRemoved(OldDir);
+  ExecAsOriginalUser(NewDir + '\programa\{#App}.exe', '--atualizado', NewDir, SW_SHOWNORMAL, ewNoWait, Code);
+end;
+
+{ Instalador aberto a mao: apaga a copia para todos e libera o celular, com um unico pedido de permissao. }
+procedure RemoveAllUsersCopy;
+var
+  OldDir, Uninstaller, Commands: String;
+  Code: Integer;
+begin
+  if IsAdminInstallMode or not FindAllUsersCopy(OldDir, Uninstaller) then Exit;
+  RetargetFrom(OldDir);
+  if WizardIsTaskSelected('celular') and (Pos('%', ExpandConstant('{app}')) = 0) then
+    Commands := ExpandConstant('"{sys}\netsh.exe" advfirewall firewall delete rule name=all program="{app}\programa\{#App}.exe" & ') +
+      PhoneRules(ExpandConstant('{app}')) + ' & ';
+  if ShellExec('runas', ExpandConstant('{cmd}'), '/d /s /c "' + Commands + '"' + Uninstaller + '" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART"',
+    '', SW_HIDE, ewWaitUntilTerminated, Code) then WaitRemoved(OldDir)
+  else SuppressibleMsgBox(CustomMessage('OldNotRemoved'), mbInformation, MB_OK, IDOK);
+end;
+
+function HasAllUsersCopy: Boolean;
+var
+  Dir, Uninstaller: String;
+begin
+  Result := not IsAdminInstallMode and FindAllUsersCopy(Dir, Uninstaller);
 end;
 
 { Quem ja usa o Telona como app padrao de links perderia o registro junto com a copia antiga. }
 procedure CurPageChanged(CurPageID: Integer);
 var
-  ProgId: String;
+  ProgId, OldDir, Uninstaller: String;
 begin
   if (CurPageID <> wpSelectTasks) or TasksShown then Exit;
   TasksShown := True;
   if not RegQueryStringValue(HKCU, UrlKey + 'UserChoiceLatest\ProgId', 'ProgId', ProgId) then
     RegQueryStringValue(HKCU, UrlKey + 'UserChoice', 'ProgId', ProgId);
   if ProgId = 'Telona.Link' then WizardSelectTasks('links');
+  if FindAllUsersCopy(OldDir, Uninstaller) and HasFirewallRule(OldDir + '\programa\{#App}.exe') then WizardSelectTasks('celular');
 end;
 
 { Avisa o Telona de que a permissao foi dada: ele fecha e a instalacao continua. }
 function InitializeSetup: Boolean;
 begin
+  Result := False;
+  if MigrateToUser then Exit;
   if IsSelfUpdate and (IsAdmin or not IsAdminInstallMode) then
     CreateMutex('Local\Telona.InstallerReady');
   Result := True;
@@ -338,20 +479,13 @@ end;
 { As regras do firewall so saem com permissao de administrador: pedir apenas se elas existirem. }
 procedure RemoveFirewallRules;
 var
-  Names: TArrayOfString;
-  I, Code: Integer;
-  Rule, Exe: String;
+  Exe: String;
+  Code: Integer;
 begin
-  if IsAdminInstallMode or UninstallSilent then Exit;
-  Exe := ExpandConstant('{app}\programa\Telona.exe');
-  if not RegGetValueNames(HKLM64, FirewallKey, Names) then Exit;
-  for I := 0 to GetArrayLength(Names) - 1 do
-    if RegQueryStringValue(HKLM64, FirewallKey, Names[I], Rule) and (Pos('|app=' + Lowercase(Exe) + '|', Lowercase(Rule)) > 0) then
-    begin
-      ShellExec('runas', ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name=all program="' + Exe + '"',
-        '', SW_HIDE, ewWaitUntilTerminated, Code);
-      Exit;
-    end;
+  Exe := ExpandConstant('{app}\programa\{#App}.exe');
+  if not IsAdminInstallMode and not UninstallSilent and HasFirewallRule(Exe) then
+    ShellExec('runas', ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name=all program="' + Exe + '"',
+      '', SW_HIDE, ewWaitUntilTerminated, Code);
 end;
 
 { O registro de app de links pode ter sido feito pela ajuda do Telona, e nao por este instalador. }

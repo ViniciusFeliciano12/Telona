@@ -27,17 +27,14 @@ language: Portuguese or Spanish if Windows is in one of them, English otherwise.
    [latest release](https://github.com/ViniciusFeliciano12/Telona/releases/latest).
 2. Run it. If "Windows protected your PC" appears, click **More info** > **Run anyway**: the installer is not digitally signed.
 3. Follow the steps. Telona is installed for your user only, without administrator permission. Windows asks for it only if you
-   check the phone option, which adds a firewall rule, or if an older version has to be removed.
-
-Up to 0.2.1, Telona was installed for all users. The new installer offers to remove that copy and keeps your sign-in. If you only
-update from inside the app, it stays installed for all users and Windows asks for permission on every update.
+   check the phone option, which adds a firewall rule.
 
 Requires 64-bit Windows 10 (1809 or later) or 11. .NET is bundled, and the installer downloads WebView2 if it is missing.
 
 When it opens, Telona checks GitHub for a new version, verifies its SHA-256 and installs it in the background,
 showing the progress on its own splash screen, then reopens. To skip this check, turn automatic updates off in [settings](#settings) (F2); the same control turns
 them back on. "Check for updates", on the same screen, checks for a new version right away, even with automatic updates
-off. Version 0.1.0 cannot update itself: install the new version over it. Your sign-in is kept.
+off. Your sign-in is kept.
 
 ## Controls
 
