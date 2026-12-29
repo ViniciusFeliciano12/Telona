@@ -26,8 +26,8 @@
     <ApplicationIcon>Resources\AppIcon\appicon.ico</ApplicationIcon>
     <ApplicationTitle>Telona</ApplicationTitle>
     <ApplicationId>br.telona.app</ApplicationId>
-    <ApplicationDisplayVersion>0.7.3</ApplicationDisplayVersion>
-    <ApplicationVersion>16</ApplicationVersion>
+    <ApplicationDisplayVersion>0.7.4</ApplicationDisplayVersion>
+    <ApplicationVersion>17</ApplicationVersion>
     <Version>$(ApplicationDisplayVersion)</Version>
     <!-- Onde o app procura versões novas; pode ser trocado na compilação para testar a atualização. -->
     <UpdateFeed Condition="'$(UpdateFeed)' == ''">https://api.github.com/repos/ViniciusFeliciano12/Telona/releases/latest</UpdateFeed>

@@ -1,9 +1,13 @@
 (() => {
   if (window.top !== window || !window.chrome?.webview) return;
   const config = "__CONFIG__";
+  let typed = false; // o texto da busca foi digitado, e nada foi selecionado depois
   const tr = (name) => config.texts[name]; // de PageTexts.cs, no idioma do app
   const webview = window.chrome.webview;
-  const send = (type, extra) => webview.postMessage({ type, ...extra });
+  const send = (type, extra) => {
+    if (type === 'key') typed = false; // controle ou mouse: o Enter volta a ser o da tecla selecionada
+    webview.postMessage({ type, ...extra });
+  };
 
   // --- Controle -----------------------------------------------------------
   // Lemos o controle aqui (Xbox, DualShock, DualSense...) e escondemos da página,
@@ -278,6 +282,37 @@
     '+': () => send('volumeUp'), '=': () => send('volumeUp'), '-': () => send('volumeDown'),
   };
 
+  // --- Texto da busca ---
+  // O YouTube trata o teclado como um controle remoto: o Enter aperta a tecla selecionada na tela, e o Backspace,
+  // com o campo vazio, volta. Digitando, o Enter pesquisa e o Backspace só apaga.
+  // O texto vem do componente, porque o campo mostra também a sugestão. Se ele mudar, tudo fica como no YouTube.
+  const searchText = () => document.activeElement?.closest?.('ytlr-search-container')
+    ?.querySelector('ytlr-search-text-box')?.__instance?.props?.searchQuery?.userInput;
+  let searching = false; // do apertar ao soltar do Enter
+
+  /** Devolve true se a tecla não deve chegar ao YouTube. */
+  function searchKey(e) {
+    if (e.ctrlKey || e.altKey || e.metaKey) return false;
+    const text = searchText();
+    if (text === undefined) return typed = false;
+    if (e.key === 'Backspace') { typed = true; return text === ''; }
+    if (e.key === 'Enter') {
+      if (typed && !e.repeat) searching = true;
+      return searching;
+    }
+    if (e.key === ' ' ? !typed : e.key.length > 1) typed = typed && e.key === 'Shift';
+    else typed = true;
+    return false;
+  }
+
+  function search() {
+    searching = false;
+    const button = [...document.querySelectorAll('ytlr-search-keyboard yt-keyboard-key')].at(-1); // "Pesquisar"
+    if (!button || !searchText()) return;
+    button.focus();
+    if (document.activeElement === button) tapKey('Enter');
+  }
+
   // O YouTube age ao soltar o Enter: o soltar de uma tecla que barramos também não pode chegar a ele.
   const swallowed = new Set();
   const swallow = (e) => { swallowed.add(e.code); e.preventDefault(); e.stopImmediatePropagation(); };
@@ -285,6 +320,7 @@
     if (!swallowed.delete(e.code)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
+    if (searching && e.key === 'Enter') search();
   }, true);
 
   window.addEventListener('keydown', (e) => {
@@ -302,6 +338,7 @@
     else if (panel) { if (!e.repeat && /^(Escape|Backspace|c)$/i.test(e.key)) closePanel(); }
     // Na busca, letras e Backspace pertencem ao texto.
     else if (shortcut && !e.ctrlKey && !e.altKey && !e.metaKey && !typing()) shortcut(e);
+    else if (searchKey(e)) { /* só barrar */ }
     else { swallowed.delete(e.code); return; }
     swallow(e);
   }, true);
