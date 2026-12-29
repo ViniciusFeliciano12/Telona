@@ -1,7 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="456" height="456" viewBox="0 0 456 456">
-  <rect x="78" y="118" width="300" height="184" rx="24" fill="none" stroke="#F1F1F1" stroke-width="22"/>
-  <rect x="158" y="332" width="140" height="22" rx="11" fill="#F1F1F1"/>
-  <rect x="172" y="199" width="68" height="22" rx="6" fill="#4CC2FF"/>
-  <rect x="195" y="176" width="22" height="68" rx="6" fill="#4CC2FF"/>
-  <circle cx="284" cy="210" r="17" fill="#4CC2FF"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="tela" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#62DAFF"/><stop offset=".5" stop-color="#1E93F0"/><stop offset="1" stop-color="#1450C4"/></linearGradient>
+    <linearGradient id="brilho" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".65"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1C66CF"/><stop offset="1" stop-color="#3F9CF2"/></linearGradient>
+    <linearGradient id="branco" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#D9EEFF"/></linearGradient>
+    <clipPath id="corte"><rect x="8" y="24" width="240" height="172" rx="30"/></clipPath>
+  </defs>
+  <path d="M104 190H152L158 218H98Z" fill="#1550B4"/>
+  <rect x="66" y="214" width="124" height="20" rx="10" fill="url(#base)"/>
+  <rect x="8" y="24" width="240" height="172" rx="30" fill="url(#tela)"/>
+  <path d="M8 24H176L84 196H8Z" fill="#fff" opacity=".1" clip-path="url(#corte)"/>
+  <rect x="10" y="26" width="236" height="168" rx="28" fill="none" stroke="url(#brilho)" stroke-width="4"/>
+  <g fill="#0B3A93" opacity=".35" transform="translate(0 5)">
+    <path d="M77 68H99Q105 68 105 74V93H124Q130 93 130 99V121Q130 127 124 127H105V146Q105 152 99 152H77Q71 152 71 146V127H52Q46 127 46 121V99Q46 93 52 93H71V74Q71 68 77 68Z"/>
+    <circle cx="166" cy="131" r="19"/><circle cx="202" cy="91" r="19"/>
+  </g>
+  <g fill="url(#branco)">
+    <path d="M77 68H99Q105 68 105 74V93H124Q130 93 130 99V121Q130 127 124 127H105V146Q105 152 99 152H77Q71 152 71 146V127H52Q46 127 46 121V99Q46 93 52 93H71V74Q71 68 77 68Z"/>
+    <circle cx="166" cy="131" r="19"/><circle cx="202" cy="91" r="19"/>
+  </g>
 </svg>

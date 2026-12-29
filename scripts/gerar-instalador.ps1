@@ -20,7 +20,7 @@ if (Test-Path $origem) { Remove-Item $origem -Recurse -Force }
 dotnet publish "$raiz\Telona.csproj" -c Release --self-contained true -o $origem
 if ($LASTEXITCODE) { throw 'Falha ao publicar o app.' }
 
-$icone = Get-ChildItem "$raiz\obj\Release" -Recurse -Filter appicon.ico | Select-Object -First 1 -ExpandProperty FullName
+$icone = "$raiz\Resources\AppIcon\appicon.ico"
 & "$inno\tools\ISCC.exe" /Qp "/DVersao=$versao" "/DOrigem=$origem" "/DIcone=$icone" "$raiz\instalador\Telona.iss"
 if ($LASTEXITCODE) { throw 'Falha ao gerar o instalador.' }
 Get-Item "$raiz\instalador\saida\Telona-$versao-instalador.exe"

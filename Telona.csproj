@@ -22,16 +22,17 @@
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
 
+    <!-- Os SVG ao lado, já desenhados de 16 a 256 px (até 24 px, o appicon_pequeno). O MAUI geraria só o de 64 px. -->
+    <ApplicationIcon>Resources\AppIcon\appicon.ico</ApplicationIcon>
     <ApplicationTitle>Telona</ApplicationTitle>
     <ApplicationId>br.telona.app</ApplicationId>
-    <ApplicationDisplayVersion>0.7.1</ApplicationDisplayVersion>
-    <ApplicationVersion>14</ApplicationVersion>
+    <ApplicationDisplayVersion>0.7.2</ApplicationDisplayVersion>
+    <ApplicationVersion>15</ApplicationVersion>
     <Version>$(ApplicationDisplayVersion)</Version>
     <!-- Onde o app procura versões novas; pode ser trocado na compilação para testar a atualização. -->
     <UpdateFeed Condition="'$(UpdateFeed)' == ''">https://api.github.com/repos/ViniciusFeliciano12/Telona/releases/latest</UpdateFeed>
   </PropertyGroup>
   <ItemGroup>
-    <MauiIcon Include="Resources\AppIcon\appicon.svg" Color="#0F0F0F" />
     <MauiImage Include="Resources\Images\*.svg" BaseSize="456,456" />
     <!-- Botões do controle; no app, são citados nos textos como [A], [LB]... (KeyText), e a página recebe alguns (PageConfig). -->
     <MauiImage Include="Resources\Images\Controle\*.svg" />
